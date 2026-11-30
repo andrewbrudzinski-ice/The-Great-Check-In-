@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getBackend, type Session } from "./backend";
 import { forgetClub, savedClub, saveClub } from "./cache";
+import { isPhoto } from "./photo";
 import type { ChallengeInput, GymInput, ProgramInput } from "./backend/types";
 import { computeGame, type GameState } from "./game";
 import { getCurrentFix, LocationError } from "./geo";
@@ -50,7 +51,8 @@ type Ctx = {
   toggleReaction: (messageId: string, emoji: string) => Promise<void>;
   toggleProgramTask: (programId: string, day: string, taskId: string, done: boolean) => Promise<void>;
   endProgram: (programId: string, status: "completed" | "failed" | "quit") => Promise<void>;
-  updatePlayer: (id: string, patch: Partial<Pick<Player, "name" | "avatar" | "color">>) => Promise<void>;
+  /** Saves the changes (uploading a new photo first, if given); resolves to the avatar now saved. */
+  updatePlayer: (id: string, patch: Pick<Player, "name" | "avatar" | "color">, photo?: Blob | null) => Promise<string>;
   signOut: () => Promise<void>;
 };
 
@@ -288,9 +290,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const updatePlayer = useCallback<Ctx["updatePlayer"]>(
-    async (id, patch) => {
-      await backend.updatePlayer(id, patch);
+    async (id, patch, photo) => {
+      // A new photo is uploaded first; its link becomes the avatar. Old photos are tidied after.
+      const avatar = photo ? await backend.uploadPhoto(id, photo) : patch.avatar;
+      await backend.updatePlayer(id, { ...patch, avatar });
+      void backend.removeOldPhotos(id, isPhoto(avatar) ? avatar : null);
       await load(false);
+      return avatar;
     },
     [backend, load],
   );

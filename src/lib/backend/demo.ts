@@ -671,6 +671,20 @@ export function createDemoBackend(): Backend {
       db.players = db.players.map((p) => (p.id === id ? { ...p, ...patch } : p));
       write(db);
     },
+    async uploadPhoto(userId, photo) {
+      const me = who(read());
+      if (!me || (me.id !== userId && !me.isOwner)) throw new Error("You can only change your own photo.");
+      // Demo: keep the (small) photo right in the browser as a data link.
+      return await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result));
+        r.onerror = () => reject(new Error("Couldn't read the photo."));
+        r.readAsDataURL(photo);
+      });
+    },
+    async removeOldPhotos() {
+      /* nothing stored separately in the demo */
+    },
     subscribe(cb) {
       const onStorage = (e: StorageEvent) => e.key === KEY && cb();
       window.addEventListener("storage", onStorage);

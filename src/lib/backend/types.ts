@@ -60,6 +60,10 @@ export interface Backend {
   /** Mark a week's group punishment done (or back to owed). */
   setPunishmentDone(weekStart: string, done: boolean): Promise<void>;
   updatePlayer(id: string, patch: Partial<Pick<Player, "name" | "avatar" | "color">>): Promise<void>;
+  /** Store a profile photo (a small square JPEG) for a player; resolves to the link to save as their avatar. */
+  uploadPhoto(userId: string, photo: Blob): Promise<string>;
+  /** Best effort: delete a player's stored photos other than `keep`. */
+  removeOldPhotos(userId: string, keep: string | null): Promise<void>;
   /** Notify when someone else checks in. */
   subscribe(cb: () => void): () => void;
 }

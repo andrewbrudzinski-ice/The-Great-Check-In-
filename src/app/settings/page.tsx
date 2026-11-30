@@ -5,12 +5,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AdminCheckIn } from "@/components/AdminCheckIn";
 import { Avatar } from "@/components/Avatar";
 import { InstallRow } from "@/components/InstallApp";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { ChevronLeft } from "@/components/Icons";
 import { SectionTitle } from "@/components/ui";
 import { resetDemo } from "@/lib/backend/demo";
 import { AVATAR_CHOICES, PLAYER_COLORS } from "@/lib/config";
 import { approvedGyms } from "@/lib/gyms";
 import { handleFromEmail } from "@/lib/login-name";
+import { isPhoto } from "@/lib/photo";
 import { useGame } from "@/lib/store";
 import type { Player, Settings } from "@/lib/types";
 import { isValidTimezone } from "@/lib/week";
@@ -189,14 +191,23 @@ function PlayerEditor({
   const [name, setName] = useState(player.name);
   const [avatar, setAvatar] = useState(player.avatar);
   const [color, setColor] = useState(player.color);
+  // A new photo picked on this phone, not saved yet (uploaded when you tap Save).
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null);
   const [open, setOpen] = useState(false);
   const { state, run } = useSaver();
-  const dirty = name !== player.name || avatar !== player.avatar || color !== player.color;
+  const dirty = !!photo || name !== player.name || avatar !== player.avatar || color !== player.color;
+  const shown = photo?.url ?? avatar;
+  useEffect(
+    () => () => {
+      if (photo) URL.revokeObjectURL(photo.url);
+    },
+    [photo],
+  );
 
   return (
     <div className="rounded-2xl border border-line bg-surface/50">
       <button className="flex w-full items-center gap-3 p-3 text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <Avatar player={{ name, avatar, color }} size={40} />
+        <Avatar player={{ name, avatar: shown, color }} size={40} />
         <span className="flex-1 font-display text-lg font-extrabold">{name || "—"}</span>
         {player.weeklyRequirement != null && player.weeklyRequirement !== clubGoal && (
           <span className="rounded bg-volt/10 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-volt">GOAL {player.weeklyRequirement}/WK</span>
@@ -219,25 +230,44 @@ function PlayerEditor({
             <input className={field} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
           </label>
           <div className="mt-4">
-            <Label hint="or paste an image URL">Avatar</Label>
+            <Label>Avatar</Label>
+            <div className="mb-3 flex items-center gap-3">
+              <Avatar player={{ name, avatar: shown, color }} size={56} />
+              <div className="flex flex-wrap items-center gap-2">
+                <PhotoPicker
+                  label={isPhoto(shown) ? "Change photo" : "Upload photo"}
+                  onPick={(p) => setPhoto(p)}
+                />
+                {isPhoto(shown) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPhoto(null);
+                      setAvatar(AVATAR_CHOICES[0]);
+                    }}
+                    className="h-10 rounded-full px-3 text-sm font-medium text-muted hover:text-ink"
+                  >
+                    Remove photo
+                  </button>
+                )}
+              </div>
+            </div>
+            <span className="mb-1.5 block text-xs text-muted">Or pick an emoji</span>
             <div className="grid grid-cols-8 gap-1.5">
               {AVATAR_CHOICES.map((a) => (
                 <button
                   key={a}
-                  onClick={() => setAvatar(a)}
-                  className={`grid aspect-square place-items-center rounded-xl text-xl ${avatar === a ? "bg-surface-3 ring-1 ring-volt" : "bg-surface-2"}`}
+                  onClick={() => {
+                    setPhoto(null);
+                    setAvatar(a);
+                  }}
+                  className={`grid aspect-square place-items-center rounded-xl text-xl ${!photo && avatar === a ? "bg-surface-3 ring-1 ring-volt" : "bg-surface-2"}`}
                   aria-label={`Avatar ${a}`}
                 >
                   {a}
                 </button>
               ))}
             </div>
-            <input
-              className={`${field} mt-2 text-sm`}
-              placeholder="https://…/me.jpg"
-              value={/^https?:\/\//.test(avatar) ? avatar : ""}
-              onChange={(e) => setAvatar(e.target.value || AVATAR_CHOICES[0])}
-            />
           </div>
           <div className="mt-4">
             <Label>Color</Label>
@@ -253,7 +283,17 @@ function PlayerEditor({
               ))}
             </div>
           </div>
-          <SaveRow state={state} disabled={!dirty || !name.trim()} onSave={() => run(() => updatePlayer(player.id, { name: name.trim(), avatar, color }))} />
+          <SaveRow
+            state={state}
+            disabled={!dirty || !name.trim()}
+            onSave={() =>
+              run(async () => {
+                // Show exactly what was saved (for a new photo, its stored link).
+                setAvatar(await updatePlayer(player.id, { name: name.trim(), avatar, color }, photo?.blob));
+                setPhoto(null);
+              })
+            }
+          />
         </div>
       )}
     </div>

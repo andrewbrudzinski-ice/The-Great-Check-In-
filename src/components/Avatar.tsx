@@ -1,6 +1,5 @@
+import { isPhoto } from "@/lib/photo";
 import type { Player } from "@/lib/types";
-
-const isUrl = (s: string) => /^https?:\/\//.test(s);
 
 /** Emoji or image avatar on a tinted disc in the player's color. */
 export function Avatar({
@@ -26,7 +25,7 @@ export function Avatar({
       aria-label={player.name}
       role="img"
     >
-      {isUrl(player.avatar) ? (
+      {isPhoto(player.avatar) ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={player.avatar} alt="" className="h-full w-full object-cover" />
       ) : (
