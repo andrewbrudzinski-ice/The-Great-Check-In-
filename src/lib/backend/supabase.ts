@@ -150,6 +150,9 @@ const CHAT_ERRORS: Record<string, string> = {
   not_authenticated: "Sign in first.",
 };
 
+/** Supabase Storage bucket for profile photos (migration 010). */
+const PHOTO_BUCKET = "avatars";
+
 /** Chat history: the latest 300 messages is plenty for a club chat. */
 const CHAT_HISTORY = 300;
 
@@ -523,6 +526,28 @@ export function createSupabaseBackend(): Backend {
       const { data, error } = await sb.from("users").update(patch).eq("id", id).select("id");
       if (error) throw new Error(error.message);
       if (!data?.length) throw new Error("You can only edit your own profile.");
+    },
+
+    async uploadPhoto(userId, photo) {
+      // A new name every time, so phones never show a cached old photo.
+      const path = `${userId}/${Date.now()}.jpg`;
+      const { error } = await sb.storage.from(PHOTO_BUCKET).upload(path, photo, { contentType: "image/jpeg", cacheControl: "31536000", upsert: false });
+      if (error) {
+        if (/bucket not found/i.test(error.message)) throw new Error("Photos aren't switched on yet. The club owner needs to run the profile photos SQL (010) in Supabase.");
+        if (/row-level security|unauthorized|403/i.test(error.message)) throw new Error("You can only change your own photo.");
+        throw new Error(`Couldn't upload the photo: ${error.message}`);
+      }
+      return sb.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
+    },
+
+    async removeOldPhotos(userId, keep) {
+      try {
+        const { data } = await sb.storage.from(PHOTO_BUCKET).list(userId);
+        const old = (data ?? []).map((f) => `${userId}/${f.name}`).filter((p) => !keep || !keep.endsWith(`/${p}`));
+        if (old.length) await sb.storage.from(PHOTO_BUCKET).remove(old);
+      } catch {
+        /* leftovers are harmless */
+      }
     },
 
     subscribe(cb) {

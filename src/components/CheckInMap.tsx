@@ -7,11 +7,12 @@ import { MAP_TILE_ATTRIBUTION, MAP_TILE_IS_DEFAULT, MAP_TILE_MAX_NATIVE_ZOOM, MA
 import type { CheckIn, Gym, Player } from "@/lib/types";
 import { formatDistance } from "@/lib/geo";
 import { formatDateTime } from "@/lib/week";
+import { isPhoto } from "@/lib/photo";
 
 
 function iconFor(p: Player, highlighted: boolean) {
   const size = highlighted ? 40 : 30;
-  const isUrl = /^https?:\/\//.test(p.avatar);
+  const isUrl = isPhoto(p.avatar);
   const inner = isUrl
     ? `<img src="${encodeURI(p.avatar)}" style="width:100%;height:100%;object-fit:cover;border-radius:999px" alt=""/>`
     : `<span style="font-size:${size * 0.5}px;line-height:1">${escapeHtml(p.avatar)}</span>`;
