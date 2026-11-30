@@ -53,6 +53,8 @@ export function CheckInButton() {
   return (
     <>
       <div className="relative">
+        {/* A soft lime glow that swells out from behind the button while you can check in. */}
+        {!disabled && <span aria-hidden className="absolute inset-0 animate-pulse-ring rounded-[24px] bg-volt/40 motion-reduce:hidden" />}
         <motion.button
           onClick={go}
           disabled={disabled}
