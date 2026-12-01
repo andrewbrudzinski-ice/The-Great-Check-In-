@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Geist_Mono, Inter } from "next/font/google";
 import { preconnect } from "react-dom";
+import { INTRO_ONCE, LaunchIntro } from "@/components/LaunchIntro";
 import { Shell } from "@/components/Shell";
 import { SUPABASE_URL } from "@/lib/config";
 import { AppProvider } from "@/lib/store";
@@ -58,8 +59,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   // Open the connection to the database while the app's code downloads, so the first fetch doesn't wait for it.
   if (SUPABASE_URL) preconnect(SUPABASE_URL, { crossOrigin: "anonymous" });
   return (
-    <html lang="en" className={`${archivo.variable} ${inter.variable} ${mono.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${inter.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: INTRO_ONCE }} />
+      </head>
       <body>
+        <LaunchIntro />
         <AppProvider>
           <Shell>{children}</Shell>
         </AppProvider>
