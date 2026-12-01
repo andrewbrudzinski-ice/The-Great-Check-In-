@@ -204,7 +204,8 @@ export function Sheet({ open, onClose, children }: { open: boolean; onClose: () 
             role="dialog"
             aria-modal="true"
             className="relative flex w-full max-w-lg flex-col rounded-t-[28px] border-t border-line-strong bg-surface"
-            style={{ maxHeight: vp ? vp.height - 12 : "calc(100dvh - 12px)" }}
+            // Stop below the iPhone's status bar, so the top of the sheet (and its ✕) can always be tapped.
+            style={{ maxHeight: vp ? `calc(${vp.height - 12}px - var(--safe-top))` : "calc(100dvh - 12px - var(--safe-top))" }}
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

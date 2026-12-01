@@ -115,6 +115,7 @@ export default function HardPage() {
             initialLength={starting.length}
             restartOf={starting.restartOf}
             onDone={() => setStarting(null)}
+            onCancel={() => setStarting(null)}
           />
         )}
       </Sheet>
@@ -168,11 +169,13 @@ function StartForm({
   initialLength,
   restartOf,
   onDone,
+  onCancel,
 }: {
   preset: Preset;
   initialLength?: number;
   restartOf?: Program;
   onDone: () => void;
+  onCancel: () => void;
 }) {
   const { startProgram, endProgram } = useGame();
   const [strict, setStrict] = useState(preset.strict);
@@ -317,6 +320,9 @@ function StartForm({
         >
           {busy ? "Starting…" : `Start ${name}`}
         </button>
+        <button type="button" onClick={onCancel} disabled={busy} className="h-11 w-full rounded-2xl text-sm font-semibold text-muted hover:text-ink">
+          Cancel
+        </button>
       </div>
     </div>
   );
@@ -435,8 +441,17 @@ function MyRun({ run, onRestart }: { run: RunState; onRestart: () => void }) {
 
       {error && <p className="mt-2 text-sm text-problem">{error}</p>}
       {!run.failedOn && !run.finished && (
-        <button onClick={() => confirm(`Quit ${p.name}? It'll show as quit on Day ${Math.max(1, run.dayNumber)}.`) && end("quit")} className="mt-4 text-xs font-semibold text-muted hover:text-problem">
-          Quit this run
+        <button
+          onClick={() =>
+            confirm(
+              run.started
+                ? `End ${p.name}? It'll go into Past runs as quit on Day ${Math.max(1, run.dayNumber)}.`
+                : `Cancel ${p.name} before it starts? It'll go into Past runs as quit.`,
+            ) && end("quit")
+          }
+          className="pressable mt-5 flex h-11 w-full items-center justify-center rounded-2xl text-sm font-semibold text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line-strong)] hover:text-problem"
+        >
+          {run.started ? "End this run" : "Cancel this run"}
         </button>
       )}
     </section>
