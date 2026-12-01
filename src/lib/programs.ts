@@ -43,6 +43,8 @@ export type CalendarCell = {
   n: number; // Day 1…N
   state: "done" | "missed" | "partial-open" | "today" | "future";
   ticked: number;
+  /** The task ids ticked that day (in task order). */
+  done: string[];
 };
 
 export type RunState = {
@@ -82,7 +84,8 @@ export function computeRun(program: Program, days: ProgramDay[], today: string):
   let failedOn: RunState["failedOn"] = null;
   for (let i = 0; i < program.lengthDays; i++) {
     const day = addDays(program.startDate, i);
-    const ticked = ids.filter((id) => doneBy.get(day)?.has(id)).length;
+    const doneThatDay = ids.filter((id) => doneBy.get(day)?.has(id));
+    const ticked = doneThatDay.length;
     let state: CalendarCell["state"];
     if (day > today) state = "future";
     else if (complete(day)) state = "done";
@@ -94,7 +97,7 @@ export function computeRun(program: Program, days: ProgramDay[], today: string):
       missedDays++;
       if (program.strict && !failedOn) failedOn = { day, n: i + 1 };
     }
-    calendar.push({ day, n: i + 1, state, ticked });
+    calendar.push({ day, n: i + 1, state, ticked, done: doneThatDay });
   }
 
   const started = program.startDate <= today;
