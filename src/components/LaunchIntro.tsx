@@ -20,7 +20,7 @@ export function afterIntro(cb: () => void): () => void {
  * iPhone launch screen (public/splash): the pin and the wordmark on black.
  * Then the pin stamps down, two GPS pings ripple out from its tip, a lime bar
  * sweeps under the name, and it all zooms away to reveal the app, which has
- * been loading underneath the whole time. About a second; tap to skip.
+ * been loading underneath the whole time. About two seconds; tap to skip.
  *
  * It's in the page's HTML and animated with CSS (globals.css, "Launch intro"),
  * so it plays from the very first frame, before any JavaScript has run. It

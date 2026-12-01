@@ -237,7 +237,8 @@ input, textarea, select {
 
 /* ---------------------------------------------------------------------------
    Launch intro (components/LaunchIntro.tsx). Frame 0 matches the iPhone launch
-   screen exactly: same glow, pin size and position, wordmark. ~1.2s in all.
+   screen exactly: same glow, pin size and position, wordmark. ~2.2s in all:
+   hold 0.25s · stamp 0.25-1.0 · pings from 0.75 and 0.95 · bar 0.85-1.45 · zoom away 1.75-2.2.
    --------------------------------------------------------------------------- */
 .launch-intro {
   position: fixed;
@@ -247,7 +248,7 @@ input, textarea, select {
   place-items: center;
   overflow: hidden;
   background: var(--color-bg);
-  animation: intro-out 0.32s cubic-bezier(0.4, 0, 0.2, 1) 0.88s forwards;
+  animation: intro-out 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.75s forwards;
 }
 .no-intro .launch-intro {
   display: none;
@@ -267,14 +268,14 @@ input, textarea, select {
   flex-direction: column;
   align-items: center;
   margin-top: -8vh;
-  animation: intro-zoom 0.32s cubic-bezier(0.4, 0, 0.2, 1) 0.88s forwards;
+  animation: intro-zoom 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.75s forwards;
 }
 .launch-intro__pin {
   position: relative;
   width: 92px;
   height: 92px;
   transform-origin: 50% 100%;
-  animation: intro-stamp 0.5s cubic-bezier(0.3, 0, 0.2, 1) 0.08s both;
+  animation: intro-stamp 0.75s cubic-bezier(0.3, 0, 0.2, 1) 0.25s both;
 }
 .launch-intro__pin svg {
   position: relative;
@@ -291,10 +292,10 @@ input, textarea, select {
   border: 2px solid var(--color-volt);
   border-radius: 50%;
   opacity: 0;
-  animation: intro-ping 0.7s cubic-bezier(0.2, 0.6, 0.3, 1) 0.4s both;
+  animation: intro-ping 1s cubic-bezier(0.2, 0.6, 0.3, 1) 0.75s both;
 }
 .launch-intro__ping--late {
-  animation-delay: 0.54s;
+  animation-delay: 0.95s;
 }
 .launch-intro__word {
   position: relative;
@@ -320,7 +321,7 @@ input, textarea, select {
   background: var(--color-volt);
   transform: scaleX(0);
   transform-origin: left;
-  animation: intro-sweep 0.42s cubic-bezier(0.6, 0, 0.2, 1) 0.42s forwards;
+  animation: intro-sweep 0.6s cubic-bezier(0.6, 0, 0.2, 1) 0.85s forwards;
 }
 @keyframes intro-stamp {
   0% { transform: none; }
