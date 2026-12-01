@@ -71,3 +71,11 @@ test("profile summary across attempts", () => {
   assert.equal(s.totalDays, 8);
   assert.deepEqual(s.best, { name: "75 Hard", days: 5, length: 75 });
 });
+
+test("each calendar day keeps what was ticked, for the day-by-day history", () => {
+  const days = [day("2026-11-01"), day("2026-11-02", ["workout1"]), day("2026-11-03", [])];
+  const r = computeRun(run({ strict: false, name: "30 Soft", lengthDays: 30 }), days, "2026-11-05");
+  assert.deepEqual(r.calendar.slice(0, 5).map((c) => c.done), [all, ["workout1"], [], [], []]);
+  assert.deepEqual(r.calendar.slice(0, 5).map((c) => c.state), ["done", "missed", "missed", "partial-open", "today"]);
+  assert.equal(r.calendar[1].ticked, 1);
+});

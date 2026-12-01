@@ -4,12 +4,12 @@ import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Confetti } from "@/components/Confetti";
-import { CheckIcon, FlameIcon } from "@/components/Icons";
+import { CheckIcon, ChevronRight, FlameIcon, XIcon } from "@/components/Icons";
 import { PageTitle, Ring, SectionTitle, Sheet } from "@/components/ui";
-import { computeRun, LENGTHS, PRESETS, programName, runLabel, type Preset, type RunState } from "@/lib/programs";
+import { computeRun, LENGTHS, PRESETS, programName, runLabel, type CalendarCell, type Preset, type RunState } from "@/lib/programs";
 import { useGame } from "@/lib/store";
 import type { Player, Program, ProgramTask } from "@/lib/types";
-import { formatTime, localDate, shortDate } from "@/lib/week";
+import { DAY_SHORT, dayIndex, formatTime, localDate, shortDate } from "@/lib/week";
 
 export default function HardPage() {
   const { data, game, me } = useGame();
@@ -74,30 +74,7 @@ export default function HardPage() {
             {past.map((r) => {
               const p = player(r.program.userId);
               if (!p) return null;
-              const st = r.program.status;
-              return (
-                <li key={r.program.id} className="flex items-center gap-3 py-2.5 text-sm">
-                  <Avatar player={p} size={26} />
-                  <span className="min-w-0 flex-1">
-                    <b className="font-semibold">{p.name}</b> <span className="text-muted">· {r.program.name}</span>
-                    {r.program.attempt > 1 && <span className="text-muted"> · attempt #{r.program.attempt}</span>}
-                    <span className="block text-xs text-muted">Started {shortDate(r.program.startDate)}</span>
-                  </span>
-                  <span
-                    className={`shrink-0 font-display text-[11px] font-black tracking-wider ${
-                      st === "completed" ? "text-safe" : st === "failed" ? "text-problem" : "text-muted"
-                    }`}
-                  >
-                    {st === "completed"
-                      ? r.program.strict
-                        ? "COMPLETED 🏆"
-                        : `DONE ${r.completeDays}/${r.program.lengthDays}`
-                      : st === "failed"
-                        ? `FAILED DAY ${r.failedOn?.n ?? "?"}`
-                        : `QUIT ON DAY ${Math.max(1, r.dayNumber)}`}
-                  </span>
-                </li>
-              );
+              return <PastRun key={r.program.id} run={r} player={p} timezone={data.settings.timezone} />;
             })}
           </ul>
         </section>
@@ -535,28 +512,148 @@ const CELL: Record<string, string> = {
   future: "bg-surface-2",
 };
 
-function Calendar({ run, compact = false }: { run: RunState; compact?: boolean }) {
+/** "Thu, Nov 20" for a YYYY-MM-DD day. */
+const dayLabel = (day: string) => `${DAY_SHORT[dayIndex(day)]}, ${shortDate(day)}`;
+
+/**
+ * The run as a grid of days. Tap a day to see what was ticked that day.
+ * `until` (a finished run's last day) greys out the days after it.
+ */
+function Calendar({ run, compact = false, until }: { run: RunState; compact?: boolean; until?: string }) {
   const cols = run.program.lengthDays > 40 ? 15 : 10;
+  const [open, setOpen] = useState<string | null>(null);
+  const cells = run.calendar.map((c) => (until && c.day > until ? { ...c, state: "future" as const } : c));
+  const cell = cells.find((c) => c.day === open) ?? null;
   return (
     <div>
       <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {run.calendar.map((c) => (
-          <span
-            key={c.day}
-            className={`aspect-square rounded-[4px] ${CELL[c.state]}`}
-            title={`Day ${c.n} · ${shortDate(c.day)} · ${c.state === "done" ? "done" : c.state === "missed" ? "missed" : c.state === "future" ? "upcoming" : `${c.ticked}/${run.program.tasks.length}`}`}
-          />
-        ))}
+        {cells.map((c) =>
+          c.state === "future" ? (
+            <span key={c.day} aria-hidden className={`aspect-square rounded-[4px] ${CELL.future}`} />
+          ) : (
+            <button
+              key={c.day}
+              type="button"
+              onClick={() => setOpen(open === c.day ? null : c.day)}
+              aria-pressed={open === c.day}
+              aria-label={`Day ${c.n}, ${dayLabel(c.day)}: ${c.done.length} of ${run.program.tasks.length} done`}
+              className={`aspect-square rounded-[4px] transition-transform active:scale-90 ${CELL[c.state]} ${
+                open === c.day ? "ring-2 ring-ink ring-offset-2 ring-offset-bg" : ""
+              }`}
+            />
+          ),
+        )}
       </div>
-      {!compact && (
-        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted">
-          <Legend className="bg-safe" label="done" />
-          <Legend className="bg-one" label="yesterday, still open" />
-          <Legend className="bg-problem" label="missed" />
-          <Legend className="bg-surface-3 ring-1 ring-volt" label="today" />
-        </p>
-      )}
+      <AnimatePresence initial={false}>{cell && <DayDetail key={cell.day} run={run} cell={cell} />}</AnimatePresence>
+      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted">
+        {!compact && (
+          <>
+            <Legend className="bg-safe" label="done" />
+            <Legend className="bg-one" label="yesterday, still open" />
+            <Legend className="bg-problem" label="missed" />
+            <Legend className="bg-surface-3 ring-1 ring-volt" label="today" />
+          </>
+        )}
+        {!cell && <span className="text-faint">Tap a day to see what was done.</span>}
+      </p>
     </div>
+  );
+}
+
+const DAY_STATUS: Record<Exclude<CalendarCell["state"], "future">, { label: string; color: string }> = {
+  done: { label: "All done", color: "text-volt" },
+  missed: { label: "Missed", color: "text-problem" },
+  "partial-open": { label: "Still open", color: "text-one" },
+  today: { label: "Today", color: "text-ink-2" },
+};
+
+/** What was ticked on one day of a run. */
+function DayDetail({ run, cell }: { run: RunState; cell: CalendarCell }) {
+  const done = new Set(cell.done);
+  const status = DAY_STATUS[cell.state as keyof typeof DAY_STATUS];
+  const tasks = run.program.tasks;
+  return (
+    <motion.div
+      initial={{ height: 0, opacity: 0 }}
+      animate={{ height: "auto", opacity: 1 }}
+      exit={{ height: 0, opacity: 0 }}
+      transition={{ duration: 0.2, ease: [0.25, 0.9, 0.25, 1] }}
+      className="overflow-hidden"
+    >
+      <div className="mt-3 rounded-2xl bg-surface-2 p-3.5 shadow-[inset_0_0_0_1px_var(--color-line)]">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="font-display text-[15px] font-extrabold">
+            Day {cell.n} <span className="font-sans text-[13px] font-normal text-muted">· {dayLabel(cell.day)}</span>
+          </p>
+          <p className={`shrink-0 font-mono text-[10.5px] tracking-[0.06em] uppercase ${status.color}`}>
+            {status.label} · {cell.done.length}/{tasks.length}
+          </p>
+        </div>
+        <ul className="mt-2.5 space-y-2">
+          {tasks.map((t) => {
+            const on = done.has(t.id);
+            return (
+              <li key={t.id} className="flex items-center gap-2.5 text-sm">
+                <span className="w-5 shrink-0 text-center" aria-hidden>
+                  {t.emoji}
+                </span>
+                <span className={`min-w-0 flex-1 truncate ${on ? "text-ink" : "text-muted"}`}>{t.label}</span>
+                {on ? (
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-volt text-volt-ink" aria-label="done">
+                    <CheckIcon size={12} strokeWidth={3.2} />
+                  </span>
+                ) : cell.state === "missed" ? (
+                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-problem/15 text-problem" aria-label="not done">
+                    <XIcon size={11} strokeWidth={3} />
+                  </span>
+                ) : (
+                  <span className="h-5 w-5 shrink-0 rounded-full border-2 border-line-strong" aria-label="not done yet" />
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </motion.div>
+  );
+}
+
+/** A finished run in Past runs: tap to look back day by day. */
+function PastRun({ run, player, timezone }: { run: RunState; player: Player; timezone: string }) {
+  const [open, setOpen] = useState(false);
+  const p = run.program;
+  const st = p.status;
+  const lastDay = p.endedAt ? localDate(p.endedAt, timezone) : undefined;
+  return (
+    <li className="py-1">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center gap-3 py-1.5 text-left text-sm">
+        <Avatar player={player} size={26} />
+        <span className="min-w-0 flex-1">
+          <b className="font-semibold">{player.name}</b> <span className="text-muted">· {p.name}</span>
+          {p.attempt > 1 && <span className="text-muted"> · attempt #{p.attempt}</span>}
+          <span className="block text-xs text-muted">Started {shortDate(p.startDate)}</span>
+        </span>
+        <span
+          className={`shrink-0 font-display text-[11px] font-black tracking-wider ${
+            st === "completed" ? "text-safe" : st === "failed" ? "text-problem" : "text-muted"
+          }`}
+        >
+          {st === "completed"
+            ? p.strict
+              ? "COMPLETED 🏆"
+              : `DONE ${run.completeDays}/${p.lengthDays}`
+            : st === "failed"
+              ? `FAILED DAY ${run.failedOn?.n ?? "?"}`
+              : `QUIT ON DAY ${Math.max(1, run.dayNumber)}`}
+        </span>
+        <ChevronRight size={15} className={`shrink-0 text-faint transition-transform ${open ? "rotate-90" : ""}`} />
+      </button>
+      {open && (
+        <div className="pt-2 pb-3">
+          <Calendar run={run} compact until={lastDay} />
+        </div>
+      )}
+    </li>
   );
 }
 
