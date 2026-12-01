@@ -9,6 +9,7 @@ import { ChallengesHome } from "@/components/Challenges";
 import { CheckInButton } from "@/components/CheckIn";
 import { ChevronRight, ClockIcon, GearIcon, HistoryIcon } from "@/components/Icons";
 import { InstallBanner } from "@/components/InstallApp";
+import { afterIntro } from "@/components/LaunchIntro";
 import { Mark } from "@/components/Mark";
 import { RollingNumber } from "@/components/RollingNumber";
 import { WeekGrid } from "@/components/WeekGrid";
@@ -36,7 +37,8 @@ export default function Home() {
   useEffect(() => {
     if (!last || !fresh) return;
     try {
-      if (localStorage.getItem(SEEN_KEY) !== last.weekStart) setRevealOpen(true);
+      // After the launch intro, so the two don't play on top of each other.
+      if (localStorage.getItem(SEEN_KEY) !== last.weekStart) return afterIntro(() => setRevealOpen(true));
     } catch {
       /* storage blocked: skip the auto reveal */
     }

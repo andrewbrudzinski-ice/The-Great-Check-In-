@@ -234,3 +234,115 @@ input, textarea, select {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Launch intro (components/LaunchIntro.tsx). Frame 0 matches the iPhone launch
+   screen exactly: same glow, pin size and position, wordmark. ~2.2s in all:
+   hold 0.25s · stamp 0.25-1.0 · pings from 0.75 and 0.95 · bar 0.85-1.45 · zoom away 1.75-2.2.
+   --------------------------------------------------------------------------- */
+.launch-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--color-bg);
+  animation: intro-out 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.75s forwards;
+}
+.no-intro .launch-intro {
+  display: none;
+}
+.launch-intro__glow {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  width: 150vw;
+  height: 150vw;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(200 255 61 / 0.1), rgb(200 255 61 / 0) 70%);
+}
+.launch-intro__wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -8vh;
+  animation: intro-zoom 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.75s forwards;
+}
+.launch-intro__pin {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  transform-origin: 50% 100%;
+  animation: intro-stamp 0.75s cubic-bezier(0.3, 0, 0.2, 1) 0.25s both;
+}
+.launch-intro__pin svg {
+  position: relative;
+  display: block;
+}
+/* A GPS ping: a flat lime ring rippling out from the pin's tip. */
+.launch-intro__ping {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 48px;
+  height: 16px;
+  margin-left: -24px;
+  border: 2px solid var(--color-volt);
+  border-radius: 50%;
+  opacity: 0;
+  animation: intro-ping 1s cubic-bezier(0.2, 0.6, 0.3, 1) 0.75s both;
+}
+.launch-intro__ping--late {
+  animation-delay: 0.95s;
+}
+.launch-intro__word {
+  position: relative;
+  margin-top: 26px;
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 78;
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1;
+  letter-spacing: -0.005em;
+  word-spacing: 0.12em;
+  color: var(--color-ink);
+  text-transform: uppercase;
+}
+.launch-intro__word::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -11px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--color-volt);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: intro-sweep 0.6s cubic-bezier(0.6, 0, 0.2, 1) 0.85s forwards;
+}
+@keyframes intro-stamp {
+  0% { transform: none; }
+  40% { transform: translateY(-12px) scale(1.04); }
+  70% { transform: translateY(0) scale(1.07, 0.9); }
+  85% { transform: translateY(0) scale(0.98, 1.03); }
+  100% { transform: none; }
+}
+@keyframes intro-ping {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(3.4); }
+}
+@keyframes intro-sweep {
+  to { transform: scaleX(1); }
+}
+@keyframes intro-zoom {
+  to { transform: scale(1.12); }
+}
+@keyframes intro-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launch-intro { display: none; }
+}
