@@ -16,11 +16,12 @@ export function afterIntro(cb: () => void): () => void {
 }
 
 /**
- * The opening moment when the app starts. Its first frame is exactly the
- * iPhone launch screen (public/splash): the pin and the wordmark on black.
- * Then the pin stamps down, two GPS pings ripple out from its tip, a lime bar
- * sweeps under the name, and it all zooms away to reveal the app, which has
- * been loading underneath the whole time. About two seconds; tap to skip.
+ * The opening moment when the app starts. The iPhone launch screen
+ * (public/splash) is the app's own loading page, so iOS hands over without a
+ * jump; then this fades in over the page: the pin drops in and stamps down, the
+ * name rises, two GPS pings ripple out from the pin's tip, a lime bar sweeps
+ * under the name, and it all zooms away to reveal the app, which has been
+ * loading underneath the whole time. About two seconds; tap to skip.
  *
  * It's in the page's HTML and animated with CSS (globals.css, "Launch intro"),
  * so it plays from the very first frame, before any JavaScript has run. It

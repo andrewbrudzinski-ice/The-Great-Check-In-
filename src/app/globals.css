@@ -236,9 +236,11 @@ input, textarea, select {
 }
 
 /* ---------------------------------------------------------------------------
-   Launch intro (components/LaunchIntro.tsx). Frame 0 matches the iPhone launch
-   screen exactly: same glow, pin size and position, wordmark. ~2.2s in all:
-   hold 0.25s · stamp 0.25-1.0 · pings from 0.75 and 0.95 · bar 0.85-1.45 · zoom away 1.75-2.2.
+   Launch intro (components/LaunchIntro.tsx). The iPhone launch screen is the
+   app's loading page (public/splash), the same as this page's first frame, so
+   iOS hands over without a jump. The intro then flows in over the page:
+   fade to dark 0-0.35s · pin drops in and stamps 0.2-0.85 · name rises 0.45-0.95
+   · pings from 0.55 and 0.75 · bar 0.9-1.5 · zoom away 1.85-2.3.
    --------------------------------------------------------------------------- */
 .launch-intro {
   position: fixed;
@@ -248,7 +250,9 @@ input, textarea, select {
   place-items: center;
   overflow: hidden;
   background: var(--color-bg);
-  animation: intro-out 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.75s forwards;
+  animation:
+    intro-in 0.35s cubic-bezier(0.3, 0, 0.3, 1) both,
+    intro-out 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.85s forwards;
 }
 .no-intro .launch-intro {
   display: none;
@@ -268,14 +272,14 @@ input, textarea, select {
   flex-direction: column;
   align-items: center;
   margin-top: -8vh;
-  animation: intro-zoom 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.75s forwards;
+  animation: intro-zoom 0.45s cubic-bezier(0.4, 0, 0.2, 1) 1.85s forwards;
 }
 .launch-intro__pin {
   position: relative;
   width: 92px;
   height: 92px;
   transform-origin: 50% 100%;
-  animation: intro-stamp 0.75s cubic-bezier(0.3, 0, 0.2, 1) 0.25s both;
+  animation: intro-drop 0.65s cubic-bezier(0.3, 0, 0.2, 1) 0.2s both;
 }
 .launch-intro__pin svg {
   position: relative;
@@ -292,10 +296,10 @@ input, textarea, select {
   border: 2px solid var(--color-volt);
   border-radius: 50%;
   opacity: 0;
-  animation: intro-ping 1s cubic-bezier(0.2, 0.6, 0.3, 1) 0.75s both;
+  animation: intro-ping 1s cubic-bezier(0.2, 0.6, 0.3, 1) 0.55s both;
 }
 .launch-intro__ping--late {
-  animation-delay: 0.95s;
+  animation-delay: 0.75s;
 }
 .launch-intro__word {
   position: relative;
@@ -309,6 +313,7 @@ input, textarea, select {
   word-spacing: 0.12em;
   color: var(--color-ink);
   text-transform: uppercase;
+  animation: intro-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.45s both;
 }
 .launch-intro__word::after {
   content: "";
@@ -321,14 +326,22 @@ input, textarea, select {
   background: var(--color-volt);
   transform: scaleX(0);
   transform-origin: left;
-  animation: intro-sweep 0.6s cubic-bezier(0.6, 0, 0.2, 1) 0.85s forwards;
+  animation: intro-sweep 0.6s cubic-bezier(0.6, 0, 0.2, 1) 0.9s forwards;
 }
-@keyframes intro-stamp {
-  0% { transform: none; }
-  40% { transform: translateY(-12px) scale(1.04); }
-  70% { transform: translateY(0) scale(1.07, 0.9); }
-  85% { transform: translateY(0) scale(0.98, 1.03); }
-  100% { transform: none; }
+@keyframes intro-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* The pin drops in from above and lands like a stamp. */
+@keyframes intro-drop {
+  0% { opacity: 0; transform: translateY(-56px) scale(0.92); }
+  55% { opacity: 1; transform: translateY(0) scale(1.07, 0.9); }
+  75% { transform: translateY(0) scale(0.98, 1.03); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes intro-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes intro-ping {
   0% { opacity: 0.9; transform: scale(0.4); }
@@ -341,6 +354,7 @@ input, textarea, select {
   to { transform: scale(1.12); }
 }
 @keyframes intro-out {
+  from { opacity: 1; }
   to { opacity: 0; visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
