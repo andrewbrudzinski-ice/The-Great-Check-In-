@@ -136,7 +136,7 @@ test("group punishment tracker", () => {
   assert.equal(g.history.find((w) => w.weekStart === "2026-09-21")!.debt, null);
   assert.deepEqual(g.owed[1].culprits.map((c) => c.player.id), ["C"]);
 
-  d.punishments = [{ weekStart: "2026-09-28", text: "Group sauna", status: "done", completedAt: "2026-10-04T12:00:00Z", completedBy: "A" }];
+  d.punishments = [{ weekStart: "2026-09-28", text: "Group sauna", status: "done", completedAt: "2026-10-04T12:00:00Z", completedBy: "A", doneBy: [] }];
   g = computeGame(d, new Date("2026-10-06T15:00:00Z"));
   assert.deepEqual(g.paid.map((w) => w.weekStart), ["2026-09-28"]);
   assert.equal(g.paid[0].punishment, "Group sauna");
@@ -216,4 +216,17 @@ test("danger means no slack left, not just being behind", () => {
   // Monday morning: nobody has checked in, nobody is in danger.
   g = computeGame(data([]), new Date(midnightIn("2026-10-12", tz).getTime() + 9 * 3600000));
   assert.equal(g.standings.some((s) => s.inDanger), false);
+});
+
+test("a week's punishment is owed by everyone who played it, not paused players", () => {
+  // A misses, B makes it, C is paused: the group owes it, and A and B tick it off.
+  const ins: CheckIn[] = [];
+  for (let d = 0; d < 5; d++) ins.push(ci("B", addDays("2026-09-14", d)));
+  const d = data(ins);
+  d.players = d.players.map((p) => (p.id === "C" ? { ...p, paused: true } : p));
+  const g = computeGame(d, new Date("2026-09-23T15:00:00Z"));
+  const wk = g.history.find((w) => w.weekStart === "2026-09-14")!;
+  assert.ok(wk.debt);
+  assert.deepEqual(wk.owers.map((p) => p.id).sort(), ["A", "B"]);
+  assert.deepEqual(wk.debt!.doneBy, []);
 });

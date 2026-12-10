@@ -31,7 +31,8 @@ type Ctx = {
   refresh: () => Promise<void>;
   checkIn: (onStage?: (stage: "locating" | "verifying") => void) => Promise<CheckInOutcome>;
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
-  setPunishmentDone: (weekStart: string, done: boolean) => Promise<void>;
+  /** Tick off (or untick) a player's part of a week's punishment (default: yours). */
+  setPunishmentCheckoff: (weekStart: string, done: boolean, userId?: string) => Promise<void>;
   addGym: (input: GymInput) => Promise<void>;
   approveGym: (id: string) => Promise<void>;
   updateGym: (id: string, input: GymInput) => Promise<void>;
@@ -224,12 +225,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [backend, load],
   );
 
-  const setPunishmentDone = useCallback(
-    async (weekStart: string, done: boolean) => {
-      await backend.setPunishmentDone(weekStart, done);
+  const setPunishmentCheckoff = useCallback(
+    async (weekStart: string, done: boolean, userId?: string) => {
+      const who = userId ?? session?.userId;
+      if (!who) throw new Error("Sign in first.");
+      await backend.setPunishmentCheckoff(weekStart, who, done);
       await load(false);
     },
-    [backend, load],
+    [backend, load, session?.userId],
   );
 
   // Run a backend write, then reload so every screen sees it.
@@ -320,7 +323,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     refresh: () => load(true),
     checkIn,
     updateSettings,
-    setPunishmentDone,
+    setPunishmentCheckoff,
     ...gymActions,
     updatePlayer,
     signOut,

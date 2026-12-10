@@ -214,8 +214,24 @@ function seed(): DemoDB {
     p.status = "done";
     p.completedBy = payers[i % payers.length];
     p.completedAt = new Date(midnightIn(addDays(p.weekStart, 9 + (i % 3)), tz).getTime() + (7 + 4 * (i % 3)) * 3600000).toISOString();
+    p.doneBy = owersOf(db, p.weekStart).map((userId) => ({ userId, at: p.completedAt! }));
   });
   return db;
+}
+
+/** Who owes a week's punishment: everyone who played it (mirrors weekly_results with exempt = false). */
+function owersOf(db: DemoDB, wk: string): string[] {
+  return db.results.filter((r) => r.weekStart === wk && !r.exempt).map((r) => r.userId);
+}
+
+/** Done once everyone who owes it has ticked (mirrors app_private.sync_punishment). */
+function syncPunishment(db: DemoDB, p: Punishment) {
+  const owers = owersOf(db, p.weekStart);
+  const ticks = p.doneBy.filter((d) => owers.includes(d.userId)).sort((a, b) => a.at.localeCompare(b.at));
+  const done = owers.length > 0 && ticks.length >= owers.length;
+  p.status = done ? "done" : "owed";
+  p.completedAt = done ? ticks[ticks.length - 1].at : null;
+  p.completedBy = done ? ticks[ticks.length - 1].userId : null;
 }
 
 /** Freeze finished weeks, mirroring public.finalize_past_weeks(). */
@@ -246,7 +262,7 @@ function freeze(db: DemoDB, now: Date) {
     }
     // Anyone short (and not paused) → the whole group owes the punishment.
     if (db.results.some((r) => r.weekStart === wk && !r.completed && !r.exempt)) {
-      const p: Punishment = { weekStart: wk, text: db.settings.punishment, status: "owed", completedAt: null, completedBy: null };
+      const p: Punishment = { weekStart: wk, text: db.settings.punishment, status: "owed", completedAt: null, completedBy: null, doneBy: [] };
       db.punishments.push(p);
     }
   }
@@ -266,7 +282,7 @@ function refreeze(db: DemoDB, wk: string) {
   const failed = rows.some((r) => !r.completed && !r.exempt);
   const debt = db.punishments.find((p) => p.weekStart === wk);
   if (failed && !debt) {
-    db.punishments.push({ weekStart: wk, text: db.settings.punishment, status: "owed", completedAt: null, completedBy: null });
+    db.punishments.push({ weekStart: wk, text: db.settings.punishment, status: "owed", completedAt: null, completedBy: null, doneBy: [] });
   } else if (!failed && debt?.status === "owed") {
     db.punishments = db.punishments.filter((p) => p !== debt);
   }
@@ -275,7 +291,12 @@ function refreeze(db: DemoDB, wk: string) {
 function read(): DemoDB {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { punishments: [], gyms: [], challenges: [], challengeLogs: [], challengePicks: [], programs: [], programDays: [], messages: [], reactions: [], ...JSON.parse(raw) };
+    if (raw) {
+      const db: DemoDB = { punishments: [], gyms: [], challenges: [], challengeLogs: [], challengePicks: [], programs: [], programDays: [], messages: [], reactions: [], ...JSON.parse(raw) };
+      // Demo data saved before per-person punishments: a done week was done by everyone.
+      for (const p of db.punishments) p.doneBy ??= p.status === "done" ? owersOf(db, p.weekStart).map((userId) => ({ userId, at: p.completedAt ?? p.weekStart })) : [];
+      return db;
+    }
   } catch {
     /* fall through to a fresh seed */
   }
@@ -652,16 +673,19 @@ export function createDemoBackend(): Backend {
       c.archived = true;
       write(db);
     },
-    async setPunishmentDone(weekStart, done) {
+    async setPunishmentCheckoff(weekStart, userId, done) {
       const session = currentSession();
       if (!session) throw new Error("Sign in first.");
       const db = read();
+      const me = who(db);
+      if (userId !== session.userId && !me?.isOwner) throw new Error("Only the club owner can tick someone else's off.");
       freeze(db, new Date());
       const p = db.punishments.find((x) => x.weekStart === weekStart);
-      if (!p) throw new Error("Couldn't find that punishment.");
-      p.status = done ? "done" : "owed";
-      p.completedAt = done ? new Date().toISOString() : null;
-      p.completedBy = done ? session.userId : null;
+      if (!p) throw new Error("That punishment isn't there anymore.");
+      if (!owersOf(db, weekStart).includes(userId)) throw new Error("They didn't play that week, so they don't owe this one.");
+      p.doneBy = p.doneBy.filter((d) => d.userId !== userId);
+      if (done) p.doneBy.push({ userId, at: new Date().toISOString() });
+      syncPunishment(db, p);
       write(db);
     },
     async updatePlayer(id, patch) {
