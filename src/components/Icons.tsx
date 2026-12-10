@@ -86,6 +86,11 @@ export const ChevronLeft = (p: P) => (
     <path d="m15 5-7 7 7 7" />
   </svg>
 );
+export const ChevronDown = (p: P) => (
+  <svg {...base(p)}>
+    <path d="m5 9 7 7 7-7" />
+  </svg>
+);
 export const CrosshairIcon = (p: P) => (
   <svg {...base(p)}>
     <circle cx="12" cy="12" r="7" />

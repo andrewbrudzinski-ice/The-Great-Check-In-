@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { STATUS_META, type PlayerWeek, type Status } from "@/lib/game";
-import { FlameIcon, XIcon } from "./Icons";
+import { ChevronDown, FlameIcon, XIcon } from "./Icons";
 
 /** One segment per required check-in; overflow shows as a +N chip. */
 export function SegmentBar({
@@ -244,5 +244,69 @@ export function PageTitle({ eyebrow, title, right }: { eyebrow?: ReactNode; titl
       </div>
       {right}
     </header>
+  );
+}
+
+/**
+ * The year a chart is showing. With one year it's just a label; once there's
+ * more than one it's a dropdown (the phone's own picker, newest year first).
+ */
+export function YearPicker({ years, value, onChange }: { years: number[]; value: number; onChange: (year: number) => void }) {
+  if (years.length < 2) return <span className="font-mono text-[11px] tracking-[0.06em] text-muted tabular">{value}</span>;
+  return (
+    <label className="pressable relative flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full bg-surface-2 pr-2 pl-3 font-mono text-[11.5px] text-ink-2 shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-ink">
+      <span className="tabular">{value}</span>
+      <ChevronDown size={13} strokeWidth={2.2} />
+      {/* Invisible, on top: a tap opens the native picker. 16px so iPhones don't zoom in. */}
+      <select
+        aria-label="Year"
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-[16px] opacity-0"
+      >
+        {[...years].sort((a, b) => b - a).map((y) => (
+          <option key={y} value={y}>
+            {y}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * A strip that scrolls sideways, opening at its far (newest) end. The edges
+ * fade out while there's more to swipe to. Give it a new `resetKey` to jump
+ * back to the end, e.g. when the year changes.
+ */
+export function SideScroll({ children, resetKey, className = "" }: { children: ReactNode; resetKey?: string | number; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const measure = () => {
+    const el = ref.current;
+    if (!el) return;
+    const left = el.scrollLeft > 1;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdges((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollLeft = el.scrollWidth;
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [resetKey]);
+  const fade = `linear-gradient(90deg, transparent, #000 ${edges.left ? 28 : 0}px, #000 calc(100% - ${edges.right ? 28 : 0}px), transparent)`;
+  return (
+    <div
+      ref={ref}
+      onScroll={measure}
+      className={`side-scroll no-scrollbar overflow-x-auto overscroll-x-contain ${className}`}
+      style={{ maskImage: fade, WebkitMaskImage: fade }}
+    >
+      {children}
+    </div>
   );
 }

@@ -7,7 +7,7 @@ import { Suspense, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { FlameIcon, GearIcon } from "@/components/Icons";
 import { RollingNumber } from "@/components/RollingNumber";
-import { Ring, SectionTitle, WeekTag } from "@/components/ui";
+import { Ring, SectionTitle, SideScroll, WeekTag, YearPicker } from "@/components/ui";
 import type { PlayerStats } from "@/lib/game";
 import { dailyStreaks, lifetimeStats } from "@/lib/challenges";
 import { programSummary, runLabel } from "@/lib/programs";
@@ -16,7 +16,7 @@ import { firstToGoal } from "@/lib/season";
 import { useGame } from "@/lib/store";
 import { playerLine } from "@/lib/trash";
 import type { CheckIn } from "@/lib/types";
-import { addDays, formatDateTime, localDate, shortDate } from "@/lib/week";
+import { addDays, firstWeekOf, formatDateTime, localDate, shortDate, weekStartOf, weekYear } from "@/lib/week";
 
 export default function ProfilePage() {
   return (
@@ -280,14 +280,12 @@ function Profile() {
 
       {/* Consistency */}
       <section className="mt-8">
-        <SectionTitle>Consistency</SectionTitle>
-        <Consistency checkIns={mineAll} weekStart={game.weekStart} today={game.today} tz={tz} />
+        <Consistency key={player.id} checkIns={mineAll} joined={player.createdAt} weekStart={game.weekStart} today={game.today} tz={tz} />
       </section>
 
       {/* Weekly chart */}
       <section className="mt-8">
-        <SectionTitle>Last 12 weeks</SectionTitle>
-        <WeeklyBars timeline={st.timeline} />
+        <WeeklyBars key={player.id} timeline={st.timeline} />
       </section>
 
       {/* Recent */}
@@ -352,111 +350,170 @@ function MiniStat({ label, value, tone, flame }: { label: string; value: string;
   );
 }
 
-/** Bars per finished week with the requirement as a dashed line. Tap a bar for details. */
+/**
+ * Bars per finished week of a year, with the requirement as a dashed line. Tap
+ * a bar for details. Twelve weeks fit across; swipe back for the rest of the
+ * year, and pick another year once there is one.
+ */
 function WeeklyBars({ timeline }: { timeline: PlayerStats["timeline"] }) {
-  const weeks = timeline.slice(-12);
+  const years = [...new Set(timeline.map((w) => weekYear(w.weekStart)))].sort((a, b) => b - a);
+  const [picked, setPicked] = useState<number | null>(null);
+  const year = picked != null && years.includes(picked) ? picked : years[0];
+  const weeks = timeline.filter((w) => weekYear(w.weekStart) === year);
+  return (
+    <>
+      <SectionTitle right={year != null && <YearPicker years={years} value={year} onChange={setPicked} />}>Week by week</SectionTitle>
+      {weeks.length === 0 ? <p className="text-sm text-muted">No finished weeks yet.</p> : <YearBars key={year} weeks={weeks} />}
+    </>
+  );
+}
+
+function YearBars({ weeks }: { weeks: PlayerStats["timeline"] }) {
   const [sel, setSel] = useState<number | null>(null);
-  if (weeks.length === 0) return <p className="text-sm text-muted">No finished weeks yet.</p>;
   const req = weeks[weeks.length - 1].requirement;
   const max = Math.max(req + 1, ...weeks.map((w) => w.count));
   const H = 120;
   const active = sel != null ? weeks[sel] : weeks[weeks.length - 1];
+  const col = "week-col flex grow justify-center [--gap:2px]";
 
   return (
     <div>
-      <p className="mb-3 text-sm">
+      <p className="mb-1 text-sm">
         <span className="text-muted">Week of {shortDate(active.weekStart)}: </span>
         <b className="tabular">
           {active.count}/{active.requirement}
         </b>{" "}
         <span className={active.completed ? "text-safe" : "text-problem"}>{active.completed ? "✓ Safe" : "✕ Missed — group punished"}</span>
       </p>
-      <div className="relative" style={{ height: H }}>
-        <div
-          className="absolute inset-x-0 border-t border-dashed border-ink-2/40"
-          style={{ bottom: (req / max) * H }}
-          aria-hidden
-        >
-          <span className="absolute -top-4 right-0 text-[10px] text-muted">goal {req}</span>
-        </div>
-        <div className="absolute inset-0 flex items-end gap-[2px]">
-          {weeks.map((w, i) => (
-            <button
-              key={w.weekStart}
-              onClick={() => setSel(i)}
-              onMouseEnter={() => setSel(i)}
-              className="group flex h-full flex-1 items-end justify-center"
-              aria-label={`Week of ${shortDate(w.weekStart)}: ${w.count} of ${w.requirement}, ${w.completed ? "safe" : "failed"}`}
+      <SideScroll>
+        <div className="w-max min-w-full pt-4">
+          <div className="relative" style={{ height: H }}>
+            <div
+              className="absolute inset-x-0 border-t border-dashed border-ink-2/40"
+              style={{ bottom: (req / max) * H }}
+              aria-hidden
             >
-              <span
-                className="w-full max-w-[22px] rounded-t-[4px] transition-opacity"
-                style={{
-                  height: Math.max(3, (w.count / max) * H),
-                  background: w.completed ? "var(--color-safe)" : "var(--color-problem)",
-                  opacity: sel == null || sel === i ? 1 : 0.4,
-                }}
-              />
-            </button>
-          ))}
+              <span className="absolute -top-4 right-0 text-[10px] text-muted">goal {req}</span>
+            </div>
+            <div className="absolute inset-0 flex items-end gap-[2px]">
+              {weeks.map((w, i) => (
+                <button
+                  key={w.weekStart}
+                  onClick={() => setSel(i)}
+                  onMouseEnter={() => setSel(i)}
+                  className={`${col} group h-full items-end`}
+                  aria-label={`Week of ${shortDate(w.weekStart)}: ${w.count} of ${w.requirement}, ${w.completed ? "safe" : "failed"}`}
+                >
+                  <span
+                    className="w-full max-w-[22px] rounded-t-[4px] transition-opacity"
+                    style={{
+                      height: Math.max(3, (w.count / max) * H),
+                      background: w.completed ? "var(--color-safe)" : "var(--color-problem)",
+                      opacity: sel == null || sel === i ? 1 : 0.4,
+                    }}
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* A date under every third week, counted back from the newest so it always has one. */}
+          <div className="mt-1.5 flex gap-[2px] border-t border-line pt-1.5">
+            {weeks.map((w, i) => (
+              <span key={w.weekStart} className={`${col} text-[9px] whitespace-nowrap text-muted`}>
+                {(weeks.length - 1 - i) % 3 === 0 ? shortDate(w.weekStart) : ""}
+              </span>
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="mt-1.5 flex gap-[2px] border-t border-line pt-1.5">
-        {weeks.map((w, i) => (
-          <span key={w.weekStart} className="flex-1 text-center text-[9px] text-muted">
-            {i % 3 === 0 || i === weeks.length - 1 ? shortDate(w.weekStart).replace(" ", " ") : ""}
-          </span>
-        ))}
-      </div>
+      </SideScroll>
     </div>
   );
 }
 
-/** Every day of the last 12 weeks: lime where you went (brighter for doubles), today ringed. */
-function Consistency({ checkIns, weekStart, today, tz }: { checkIns: CheckIn[]; weekStart: string; today: string; tz: string }) {
-  const weeks = Array.from({ length: 12 }, (_, i) => addDays(weekStart, -7 * (11 - i)));
+const earlier = (a: string, b: string) => (a < b ? a : b);
+const later = (a: string, b: string) => (a > b ? a : b);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * Every day of a year, a week per column: lime where you went (brighter for
+ * doubles), today ringed, faint before you joined and in days still to come.
+ * Twelve weeks fit across and it opens on the newest; swipe back for the rest
+ * of the year, and pick another year once there is one.
+ */
+function Consistency({ checkIns, joined, weekStart, today, tz }: { checkIns: CheckIn[]; joined: string; weekStart: string; today: string; tz: string }) {
   const perDay = new Map<string, number>();
   for (const c of checkIns) {
     const d = localDate(c.checkedInAt, tz);
     perDay.set(d, (perDay.get(d) ?? 0) + 1);
   }
+  const joinedDay = localDate(joined, tz);
+  // From the week you joined (or your first check-in, if that's earlier) to this week.
+  let since = weekStartOf(joinedDay);
+  for (const d of perDay.keys()) if (d < since) since = weekStartOf(d);
+  if (since > weekStart) since = weekStart;
+  const thisYear = weekYear(weekStart);
+  const years: number[] = [];
+  for (let y = thisYear; y >= weekYear(since); y--) years.push(y);
+
+  const [year, setYear] = useState(thisYear);
+  // The year's weeks, up to this one. At least twelve: before you joined, or still to come early in a year.
+  const last = year === thisYear ? weekStart : addDays(firstWeekOf(year + 1), -7);
+  const first = firstWeekOf(year);
+  const start = later(first, earlier(since, addDays(last, -77)));
+  const end = later(last, addDays(start, 77));
+  const weeks: string[] = [];
+  for (let w = start; w <= end; w = addDays(w, 7)) weeks.push(w);
+
   const daysWent = weeks.reduce((n, w) => n + Array.from({ length: 7 }, (_, i) => addDays(w, i)).filter((d) => (perDay.get(d) ?? 0) > 0).length, 0);
+  const monthOf = (w: string) => Number(w.slice(5, 7)) - 1;
   return (
     <div>
+      <SectionTitle right={<YearPicker years={years} value={year} onChange={setYear} />}>Consistency</SectionTitle>
       <div className="flex gap-2">
-        <div className="flex flex-col justify-between py-[3px] font-mono text-[9px] text-faint" aria-hidden>
-          <span>M</span>
-          <span>W</span>
-          <span>F</span>
-          <span>S</span>
-        </div>
-        <div className="grid flex-1 grid-cols-12 gap-[3px]" role="img" aria-label={`Went to the gym on ${daysWent} days in the last 12 weeks`}>
-          {weeks.map((w) => (
-            <div key={w} className="grid grid-rows-7 gap-[3px]">
-              {Array.from({ length: 7 }, (_, i) => {
-                const d = addDays(w, i);
-                const n = perDay.get(d) ?? 0;
-                const future = d > today;
-                return (
-                  <span
-                    key={d}
-                    title={`${shortDate(d)}: ${n} check-in${n === 1 ? "" : "s"}`}
-                    className={`aspect-square rounded-[3px] ${
-                      future ? "bg-transparent" : n >= 2 ? "bg-volt" : n === 1 ? "bg-volt/65" : "bg-surface-2"
-                    } ${d === today ? "ring-[1.5px] ring-ink/70" : ""}`}
-                  />
-                );
-              })}
-            </div>
+        {/* Seven rows the height of the strip's days (the padding skips the month row), so each letter sits on its day. */}
+        <div className="grid grid-rows-7 gap-[3px] pt-[2px] pb-[22px] font-mono text-[9px] leading-none text-faint" aria-hidden>
+          {["M", "", "W", "", "F", "", "S"].map((d, i) => (
+            <span key={i} className="flex items-center">
+              {d}
+            </span>
           ))}
         </div>
+        <SideScroll resetKey={year} className="min-w-0 flex-1">
+          <div className="w-max min-w-full py-[2px]">
+            <div className="flex gap-[3px]" role="img" aria-label={`Went to the gym on ${daysWent} days in ${year}`}>
+              {weeks.map((w) => (
+                <div key={w} className="week-col grid shrink-0 grid-rows-7 gap-[3px]">
+                  {Array.from({ length: 7 }, (_, i) => {
+                    const d = addDays(w, i);
+                    const n = perDay.get(d) ?? 0;
+                    const blank = n === 0 && (d > today || d < joinedDay);
+                    return (
+                      <span
+                        key={d}
+                        title={`${shortDate(d)}: ${n} check-in${n === 1 ? "" : "s"}`}
+                        className={`aspect-square rounded-[3px] ${
+                          blank ? "bg-surface-2/40" : n >= 2 ? "bg-volt" : n === 1 ? "bg-volt/65" : "bg-surface-2"
+                        } ${d === today ? "ring-[1.5px] ring-ink/70" : ""}`}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            {/* The month under the first week that starts in it. */}
+            <div className="mt-1.5 flex h-3.5 gap-[3px] font-mono text-[9.5px] leading-[14px] tracking-[0.06em] text-faint uppercase" aria-hidden>
+              {weeks.map((w, i) => (
+                <span key={w} className="week-col shrink-0 whitespace-nowrap">
+                  {i === 0 || monthOf(w) !== monthOf(weeks[i - 1]) ? MONTHS[monthOf(w)] : ""}
+                </span>
+              ))}
+            </div>
+          </div>
+        </SideScroll>
       </div>
-      <div className="mt-2 flex justify-between pl-5 font-mono text-[9.5px] tracking-[0.06em] text-faint uppercase">
-        <span>{shortDate(weeks[0])}</span>
-        <span className="text-muted">
-          <b className="font-medium text-ink-2">{daysWent}</b> days went
-        </span>
-        <span>This week</span>
-      </div>
+      <p className="mt-2 pl-5 font-mono text-[9.5px] tracking-[0.06em] text-faint uppercase">
+        <b className="font-medium text-ink-2">{daysWent}</b> <span className="text-muted">days went in {year}</span>
+      </p>
     </div>
   );
 }
