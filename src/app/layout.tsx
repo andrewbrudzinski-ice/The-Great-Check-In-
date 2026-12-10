@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Geist_Mono, Inter } from "next/font/google";
 import { preconnect } from "react-dom";
 import { INTRO_ONCE, LaunchIntro } from "@/components/LaunchIntro";
+import { Snowfall } from "@/components/Snowfall";
 import { Shell } from "@/components/Shell";
 import { SUPABASE_URL } from "@/lib/config";
 import { AppProvider } from "@/lib/store";
@@ -65,6 +66,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <LaunchIntro />
+        <Snowfall />
         <AppProvider>
           <Shell>{children}</Shell>
         </AppProvider>
