@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "motion/react";
 import { Suspense, useMemo, useState } from "react";
-import { Avatar } from "@/components/Avatar";
+import { Avatar, useHolidaySeason } from "@/components/Avatar";
 import { FlameIcon, GearIcon } from "@/components/Icons";
 import { RollingNumber } from "@/components/RollingNumber";
 import { Ring, SectionTitle, SideScroll, WeekTag, YearPicker } from "@/components/ui";
@@ -33,6 +33,7 @@ function Profile() {
   const id = params.get("id") ?? me?.id ?? data.players[0]?.id;
   const player = data.players.find((p) => p.id === id);
   const season = useMemo(() => firstToGoal(game.history, data.checkIns, data.settings.timezone), [game.history, data.checkIns, data.settings.timezone]);
+  const festive = useHolidaySeason();
   if (!player) return <p className="py-20 text-center text-muted">Player not found.</p>;
 
   const st = game.stats[player.id];
@@ -55,7 +56,8 @@ function Profile() {
     <div>
       {/* Player switcher */}
       <div className="mb-7 flex items-center justify-between gap-3">
-        <div className="no-scrollbar -my-1 flex min-w-0 gap-2 overflow-x-auto py-1 pl-1">
+        {/* Room above for the Santa hats in the holidays: a scrolling row clips anything that sticks out. */}
+        <div className={`no-scrollbar -mb-1 flex min-w-0 gap-2 overflow-x-auto pb-1 pl-1 ${festive ? "-mt-5 pt-5" : "-mt-1 pt-1"}`}>
           {data.players.map((p) => (
             <button
               key={p.id}

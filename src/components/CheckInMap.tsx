@@ -8,6 +8,8 @@ import type { CheckIn, Gym, Player } from "@/lib/types";
 import { formatDistance } from "@/lib/geo";
 import { formatDateTime } from "@/lib/week";
 import { isPhoto } from "@/lib/photo";
+import { isHolidaySeason } from "@/lib/holiday";
+import { santaOverlayHtml } from "./santa";
 
 
 function iconFor(p: Player, highlighted: boolean) {
@@ -21,12 +23,15 @@ function iconFor(p: Player, highlighted: boolean) {
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
-    html: `<div style="width:${size}px;height:${size}px;border-radius:999px;display:grid;place-items:center;overflow:hidden;
+    html: `<div style="position:relative;width:${size}px;height:${size}px"><div style="width:${size}px;height:${size}px;border-radius:999px;display:grid;place-items:center;overflow:hidden;
       background:#111317;border:2.5px solid ${p.color};box-shadow:0 2px 6px rgba(0,0,0,.35)${
         highlighted ? `,0 0 22px ${p.color}` : ""
-      }">${inner}</div>`,
+      }">${inner}</div>${isHolidaySeason(new Date()) ? santaOverlayHtml(size, `m${++pinIds}`) : ""}</div>`,
   });
 }
+
+/** Keeps each pin's hat and beard gradients apart. */
+let pinIds = 0;
 
 function escapeHtml(s: string) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
