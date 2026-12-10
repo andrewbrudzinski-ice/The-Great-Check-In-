@@ -12,6 +12,8 @@ export type SnowballHit = { id: number; x: number; y: number; bx: number; by: nu
 
 /** Seconds from the tap to the hit. */
 export const SNOWBALL_FLIGHT = 0.42;
+/** Seconds from the tap until the hit is over: the button has stopped shaking and the burst of snow has dropped away. */
+export const SNOWBALL_DONE = SNOWBALL_FLIGHT + 0.85;
 
 // Anything that waits for the hit starts its keyframes invisible: while a delayed
 // animation waits, the browser already shows its first frame.

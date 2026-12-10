@@ -15,7 +15,7 @@ import { isHolidaySeason } from "@/lib/holiday";
 import { RollingNumber } from "./RollingNumber";
 import { AlertIcon, CheckIcon, ClockIcon, CrosshairIcon, PinIcon, SignalIcon } from "./Icons";
 import { Sheet } from "./ui";
-import { SNOWBALL_FLIGHT, SnowballFlight, SnowSplat, type SnowballHit } from "./Snowball";
+import { SNOWBALL_DONE, SNOWBALL_FLIGHT, SnowballFlight, SnowSplat, type SnowballHit } from "./Snowball";
 import { haptics } from "@/lib/haptics";
 
 type Stage = "idle" | "locating" | "verifying";
@@ -39,6 +39,10 @@ export function CheckInButton() {
   const [hit, setHit] = useState<SnowballHit | null>(null);
   const clearHit = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(clearHit.current), []);
+  // When the current snowball's hit is over (performance.now() ms). The result waits for it.
+  const hitDone = useRef(0);
+  // A result is in but held back for the snowball: no second check-in meanwhile.
+  const holding = useRef(false);
 
   function throwSnowball(e: MouseEvent<HTMLButtonElement>) {
     const el = e.currentTarget;
@@ -58,8 +62,11 @@ export function CheckInButton() {
   }
 
   function press(e: MouseEvent<HTMLButtonElement>) {
-    if (busy || !me) return;
-    if (!reduce && isHolidaySeason(new Date())) throwSnowball(e);
+    if (busy || holding.current || !me) return;
+    if (!reduce && isHolidaySeason(new Date())) {
+      throwSnowball(e);
+      hitDone.current = performance.now() + SNOWBALL_DONE * 1000;
+    }
     go();
   }
 
@@ -69,6 +76,13 @@ export function CheckInButton() {
     const before = mine?.count ?? 0;
     const outcome = await checkIn((st) => setStage(st));
     setStage("idle");
+    // A quick result waits for the snowball to land and burst, so the popup doesn't cover it.
+    const wait = hitDone.current - performance.now();
+    if (wait > 0) {
+      holding.current = true;
+      await new Promise((r) => setTimeout(r, wait));
+      holding.current = false;
+    }
     if (outcome.kind === "result" && outcome.result.ok) {
       if (before + 1 === mine?.required) haptics.milestone();
       else haptics.success();
