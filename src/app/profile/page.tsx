@@ -54,8 +54,8 @@ function Profile() {
 
   return (
     <div>
-      {/* Player switcher */}
-      <div className="mb-7 flex items-center justify-between gap-3">
+      {/* Player switcher. In the holidays it sits a little lower so the hats clear the string of lights. */}
+      <div className={`mb-7 flex items-center justify-between gap-3 ${festive ? "mt-4" : ""}`}>
         {/* Room above for the Santa hats in the holidays: a scrolling row clips anything that sticks out. */}
         <div className={`no-scrollbar -mb-1 flex min-w-0 gap-2 overflow-x-auto pb-1 pl-1 ${festive ? "-mt-5 pt-5" : "-mt-1 pt-1"}`}>
           {data.players.map((p) => (
