@@ -138,9 +138,12 @@ export type WeekResult = {
 export type Punishment = {
   weekStart: string; // YYYY-MM-DD (Monday)
   text: string;
+  /** "done" once everyone who played that week has ticked off their part. */
   status: "owed" | "done";
   completedAt: string | null;
-  completedBy: string | null; // player id
+  completedBy: string | null; // player id (who ticked last)
+  /** Who has ticked off their part, and when. */
+  doneBy: { userId: string; at: string }[];
 };
 
 export type AppData = {

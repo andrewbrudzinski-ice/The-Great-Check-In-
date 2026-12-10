@@ -150,6 +150,13 @@ const CHAT_ERRORS: Record<string, string> = {
   not_authenticated: "Sign in first.",
 };
 
+const PUNISHMENT_ERRORS: Record<string, string> = {
+  forbidden: "Only the club owner can tick someone else's off.",
+  not_owed: "They didn't play that week, so they don't owe this one.",
+  not_found: "That punishment isn't there anymore.",
+  not_authenticated: "Sign in first.",
+};
+
 /** Supabase Storage bucket for profile photos (migration 010). */
 const PHOTO_BUCKET = "avatars";
 
@@ -307,7 +314,7 @@ export function createSupabaseBackend(): Backend {
     },
 
     async load(): Promise<AppData> {
-      const [players, checkIns, settings, results, punishments, gyms, challenges, challengeLogs, programs, programDays, messages, reactions, picks, todayPick] = await Promise.all([
+      const [players, checkIns, settings, results, punishments, gyms, challenges, challengeLogs, programs, programDays, messages, reactions, picks, todayPick, checkoffs] = await Promise.all([
         selectAll(sb, "users", "*", "created_at"),
         selectAll(sb, "check_ins", "*", "checked_in_at"),
         sb.from("settings").select("*").eq("id", 1).maybeSingle(),
@@ -332,6 +339,8 @@ export function createSupabaseBackend(): Backend {
         // Random daily challenge: past picks, plus today's (picked now if nobody has yet).
         selectAll(sb, "challenge_days", "*", "day").catch(() => []),
         sb.rpc("todays_challenge").then(({ data, error }) => (error ? null : ((data as string | null) ?? null))),
+        // Tolerate a database that hasn't had the per-person punishments migration yet.
+        selectAll(sb, "punishment_checkoffs", "*", "done_at").catch(() => []),
       ]);
       if (settings.error) throw settings.error;
       return {
@@ -357,6 +366,7 @@ export function createSupabaseBackend(): Backend {
             status: r.status,
             completedAt: r.completed_at,
             completedBy: r.completed_by,
+            doneBy: checkoffs.filter((c: Row) => c.punishment_id === r.id).map((c: Row) => ({ userId: c.user_id, at: c.done_at })),
           }),
         ),
         results: results.map(
@@ -516,10 +526,15 @@ export function createSupabaseBackend(): Backend {
       if (!r?.ok) throw new Error(ADMIN_CHECK_IN_ERRORS[r?.code] ?? "Couldn't remove the check-in.");
     },
 
-    async setPunishmentDone(weekStart, done) {
-      const { data, error } = await sb.rpc("set_punishment_done", { p_week_start: weekStart, p_done: done });
-      if (error) throw new Error(error.message);
-      if (!(data as Row)?.ok) throw new Error("Couldn't update that punishment.");
+    async setPunishmentCheckoff(weekStart, userId, done) {
+      const { data, error } = await sb.rpc("set_punishment_checkoff", { p_week_start: weekStart, p_user: userId, p_done: done });
+      if (error) {
+        if (/set_punishment_checkoff|schema cache|does not exist/i.test(error.message))
+          throw new Error("Per-person punishments aren't switched on yet. The club owner needs to run the 011 SQL in Supabase.");
+        throw new Error(error.message);
+      }
+      const r = data as Row;
+      if (!r?.ok) throw new Error(PUNISHMENT_ERRORS[r?.code] ?? "Couldn't update that punishment.");
     },
 
     async updatePlayer(id, patch) {
@@ -555,6 +570,7 @@ export function createSupabaseBackend(): Backend {
         .channel("check-ins")
         .on("postgres_changes", { event: "*", schema: "public", table: "check_ins" }, () => cb())
         .on("postgres_changes", { event: "*", schema: "public", table: "punishments" }, () => cb())
+        .on("postgres_changes", { event: "*", schema: "public", table: "punishment_checkoffs" }, () => cb())
         .on("postgres_changes", { event: "*", schema: "public", table: "gyms" }, () => cb())
         .on("postgres_changes", { event: "*", schema: "public", table: "challenge_logs" }, () => cb())
         .on("postgres_changes", { event: "*", schema: "public", table: "challenge_days" }, () => cb())

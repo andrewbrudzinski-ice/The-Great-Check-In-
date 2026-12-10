@@ -47,6 +47,8 @@ export type WeekSummary = {
   punishment: string;
   /** The group punishment owed for this week (null for a clean week). */
   debt: Punishment | null;
+  /** Who owes the punishment: everyone who played that week (not paused). */
+  owers: Player[];
   /** True when the result came from a server-frozen record. */
   frozen: boolean;
 };
@@ -221,7 +223,7 @@ export function computeGame(data: AppData, now: Date = new Date()): GameState {
       // If anyone missed, the group owes it. Weeks the server hasn't rolled
       // over yet get a provisional "owed" record.
       const debt: Punishment | null = culprits.length
-        ? (debtByWeek.get(wk) ?? { weekStart: wk, text, status: "owed", completedAt: null, completedBy: null })
+        ? (debtByWeek.get(wk) ?? { weekStart: wk, text, status: "owed", completedAt: null, completedBy: null, doneBy: [] })
         : null;
       history.push({
         weekStart: wk,
@@ -230,6 +232,7 @@ export function computeGame(data: AppData, now: Date = new Date()): GameState {
         culprits,
         punishment: debt?.text ?? text,
         debt,
+        owers: debt ? weekRows.filter((r) => !r.exempt).map((r) => r.player) : [],
         frozen: !!frozen,
       });
     }
