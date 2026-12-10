@@ -5,7 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import "@/lib/install"; // start listening for the install prompt as early as possible
 import { useApp } from "@/lib/store";
+import { useHolidaySeason } from "./Avatar";
 import { BottomNav } from "./BottomNav";
+import { HolidayLights } from "./HolidayLights";
 import { AlertIcon } from "./Icons";
 import { OfflineBanner, useOnline } from "./Offline";
 
@@ -26,13 +28,15 @@ function Chrome({ children }: { children: ReactNode }) {
   const router = useRouter();
   const isLogin = pathname === "/login";
   const wide = pathname === "/" || pathname.startsWith("/map");
+  // December (and New Year's Day): a string of lights across the top, with room made for it.
+  const festive = useHolidaySeason();
 
   useEffect(() => {
     if (status === "signedOut" && !isLogin) router.replace("/login");
     if (status === "ready" && isLogin) router.replace("/");
   }, [status, isLogin, router]);
 
-  if (isLogin) return <>{children}</>;
+  if (isLogin) return <>{festive && <HolidayLights />}{children}</>;
 
   if (status === "error") {
     return (
@@ -60,8 +64,9 @@ function Chrome({ children }: { children: ReactNode }) {
           <div className="h-full w-1/3 animate-[navload_0.9s_ease-in-out_infinite] rounded-full bg-volt" />
         </div>
       )}
+      {festive && <HolidayLights />}
       {mode === "demo" && (
-        <div className="fixed inset-x-0 top-0 z-40 flex justify-center pt-[max(var(--safe-top),4px)] pointer-events-none lg:left-[232px]">
+        <div className="fixed inset-x-0 top-0 z-[46] flex justify-center pt-[max(var(--safe-top),4px)] pointer-events-none lg:left-[232px]">
           <span className="rounded-b-lg bg-volt/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-volt/80 uppercase backdrop-blur">
             Demo mode
           </span>
@@ -70,9 +75,9 @@ function Chrome({ children }: { children: ReactNode }) {
       {/* On wide screens the nav sits on the left; on the widest, Home and the Map use two columns. */}
       <div className="lg:pl-[232px]">
         <main
-          className={`mx-auto w-full max-w-lg px-4 pt-[calc(var(--safe-top)+20px)] pb-[calc(var(--safe-bottom)+104px)] lg:pt-10 lg:pb-12 ${
-            wide ? "xl:max-w-[1120px] xl:px-10" : ""
-          }`}
+          className={`mx-auto w-full max-w-lg px-4 pb-[calc(var(--safe-bottom)+104px)] lg:pt-10 lg:pb-12 ${
+            festive ? "pt-[calc(var(--safe-top)+34px)]" : "pt-[calc(var(--safe-top)+20px)]"
+          } ${wide ? "xl:max-w-[1120px] xl:px-10" : ""}`}
         >
           <OfflineBanner />
           {children}

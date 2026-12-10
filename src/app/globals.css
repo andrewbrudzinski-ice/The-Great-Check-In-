@@ -362,3 +362,25 @@ input, textarea, select {
 @media (prefers-reduced-motion: reduce) {
   .launch-intro { display: none; }
 }
+
+/* Holiday lights along the top (HolidayLights). Each bulb switches on in a left-to-right
+   sweep once the app is up, then twinkles on its own beat. */
+.holiday-lights .hl-on {
+  opacity: 0;
+  transition: opacity 0.35s ease-out;
+}
+.holiday-lights.is-on .hl-on {
+  opacity: 1;
+}
+.holiday-lights .hl-twinkle {
+  animation: hl-twinkle 3s ease-in-out infinite;
+}
+@keyframes hl-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Lit and steady. */
+  .holiday-lights .hl-on { transition: none !important; }
+  .holiday-lights .hl-twinkle { animation: none !important; }
+}
