@@ -157,6 +157,14 @@ body {
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { scrollbar-width: none; }
 
+/* Sideways week strips (components/ui.tsx SideScroll): twelve weeks fill the
+   visible width, whatever the screen, and the rest of the year is a swipe away. */
+.side-scroll { container-type: inline-size; }
+.week-col {
+  width: 25px;
+  width: calc((100cqw - 11 * var(--gap, 3px)) / 12);
+}
+
 button, a { touch-action: manipulation; }
 
 /* Anything tappable that should visibly give under your thumb. */

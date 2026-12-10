@@ -5,19 +5,25 @@ import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { ChevronLeft, HistoryIcon } from "@/components/Icons";
+import { YearPicker } from "@/components/ui";
 import { WeekReveal } from "@/components/WeekReveal";
 import type { WeekSummary } from "@/lib/game";
 import { firstToGoal } from "@/lib/season";
 import { useGame } from "@/lib/store";
 import { joinNames } from "@/lib/trash";
-import { DAY_SHORT, dayIndex, formatTime, localDate, longDate, weekRangeLabel } from "@/lib/week";
+import { DAY_SHORT, dayIndex, formatTime, localDate, longDate, weekRangeLabel, weekYear } from "@/lib/week";
 
 export default function HistoryPage() {
   const { data, game } = useGame();
   const tz = data.settings.timezone;
   const [replay, setReplay] = useState<WeekSummary | null>(null);
-  const weeks = game.history;
-  const season = useMemo(() => firstToGoal(weeks, data.checkIns, tz), [weeks, data.checkIns, tz]);
+  const all = game.history;
+  const season = useMemo(() => firstToGoal(all, data.checkIns, tz), [all, data.checkIns, tz]);
+  // One year at a time once there's more than one, newest first.
+  const years = [...new Set(all.map((w) => weekYear(w.weekStart)))];
+  const [picked, setPicked] = useState<number | null>(null);
+  const year = picked != null && years.includes(picked) ? picked : years[0];
+  const weeks = all.filter((w) => weekYear(w.weekStart) === year);
 
   const totals = {
     weeks: weeks.length,
@@ -30,9 +36,12 @@ export default function HistoryPage() {
       <Link href="/standings" className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
         <ChevronLeft size={16} /> Standings
       </Link>
-      <header className="mb-7">
-        <p className="eyebrow">The record</p>
-        <h1 className="font-big mt-2 text-[clamp(56px,20vw,80px)] leading-[0.82]">History</h1>
+      <header className="mb-7 flex items-end justify-between gap-3">
+        <div>
+          <p className="eyebrow">The record</p>
+          <h1 className="font-big mt-2 text-[clamp(56px,20vw,80px)] leading-[0.82]">History</h1>
+        </div>
+        {years.length > 1 && <YearPicker years={years} value={year} onChange={setPicked} />}
       </header>
 
       {weeks.length === 0 ? (

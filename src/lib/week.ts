@@ -49,6 +49,18 @@ export function weekKey(instant: Date | string | number, tz: string): string {
   return weekStartOf(localDate(instant, tz));
 }
 
+/** The year a week belongs to: the year its Monday falls in. */
+export function weekYear(weekStart: string): number {
+  return Number(weekStart.slice(0, 4));
+}
+
+/** Monday of a year's first week (the first Monday on or after January 1). */
+export function firstWeekOf(year: number): string {
+  const jan1 = `${String(year).padStart(4, "0")}-01-01`;
+  const monday = weekStartOf(jan1);
+  return monday < jan1 ? addDays(monday, 7) : monday;
+}
+
 /** Offset (ms) of `tz` from UTC at a given instant. */
 function tzOffset(instant: number, tz: string): number {
   const f = new Intl.DateTimeFormat("en-US", {
