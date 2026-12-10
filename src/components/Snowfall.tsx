@@ -1,12 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { isHolidaySeason } from "@/lib/holiday";
 import { afterIntro } from "./LaunchIntro";
-
-/** December through New Year's Day, on the phone's own calendar. */
-export function isHolidaySeason(now: Date): boolean {
-  return now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() === 1);
-}
 
 /**
  * A flurry of little snowflakes that drifts across the screen for a few

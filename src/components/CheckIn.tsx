@@ -1,8 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { cooldownRemaining } from "@/lib/game";
 import { approvedGyms } from "@/lib/gyms";
@@ -11,9 +11,11 @@ import { useGame, type CheckInOutcome } from "@/lib/store";
 import { line } from "@/lib/trash";
 import type { CheckIn } from "@/lib/types";
 import { formatDateTime, formatDuration, formatTime } from "@/lib/week";
+import { isHolidaySeason } from "@/lib/holiday";
 import { RollingNumber } from "./RollingNumber";
 import { AlertIcon, CheckIcon, ClockIcon, CrosshairIcon, PinIcon, SignalIcon } from "./Icons";
 import { Sheet } from "./ui";
+import { SNOWBALL_FLIGHT, SnowballFlight, SnowSplat, type SnowballHit } from "./Snowball";
 import { haptics } from "@/lib/haptics";
 
 type Stage = "idle" | "locating" | "verifying";
@@ -30,6 +32,36 @@ export function CheckInButton() {
   const noGym = gyms.length === 0;
   const busy = stage !== "idle";
   const mine = game.standings.find((r) => r.player.id === me?.id);
+
+  // Holiday season: a snowball comes flying in and splats on the button where you tapped.
+  const reduce = useReducedMotion();
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const [hit, setHit] = useState<SnowballHit | null>(null);
+  const clearHit = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(clearHit.current), []);
+
+  function throwSnowball(e: MouseEvent<HTMLButtonElement>) {
+    const el = e.currentTarget;
+    const r = el.getBoundingClientRect();
+    const k = r.width / el.offsetWidth || 1; // the button is pressed in a touch while you tap
+    const tapped = e.detail > 0 && (e.clientX || e.clientY);
+    const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+    const x = clamp(tapped ? e.clientX : r.left + r.width / 2, r.left + 34, r.right - 34);
+    const y = clamp(tapped ? e.clientY : r.top + r.height / 2, r.top + 22, r.bottom - 22);
+    const id = Date.now();
+    setHit({ id, x, y, bx: (x - r.left) / k, by: (y - r.top) / k });
+    // The button takes the hit.
+    animate(scope.current, { x: [0, -7, 5, -3, 1, 0], rotate: [0, -1.4, 1, -0.5, 0, 0] }, { duration: 0.42, delay: SNOWBALL_FLIGHT, ease: "easeOut" });
+    window.setTimeout(haptics.tap, SNOWBALL_FLIGHT * 1000);
+    window.clearTimeout(clearHit.current);
+    clearHit.current = window.setTimeout(() => setHit(null), (SNOWBALL_FLIGHT + 1.8) * 1000);
+  }
+
+  function press(e: MouseEvent<HTMLButtonElement>) {
+    if (busy || !me) return;
+    if (!reduce && isHolidaySeason(new Date())) throwSnowball(e);
+    go();
+  }
 
   async function go() {
     if (busy || !me) return;
@@ -52,11 +84,11 @@ export function CheckInButton() {
 
   return (
     <>
-      <div className="relative">
+      <div ref={scope} className="relative">
         {/* A soft lime glow that swells out from behind the button while you can check in. */}
         {!disabled && <span aria-hidden className="absolute inset-0 animate-pulse-ring rounded-[24px] bg-volt/40 motion-reduce:hidden" />}
         <motion.button
-          onClick={go}
+          onClick={press}
           disabled={disabled}
           whileTap={disabled ? undefined : { scale: 0.97 }}
           transition={{ type: "spring", stiffness: 600, damping: 30 }}
@@ -81,8 +113,10 @@ export function CheckInButton() {
             <CrosshairIcon size={26} strokeWidth={2.3} />
           )}
           <span className="relative">{label}</span>
+          {hit && <SnowSplat key={hit.id} hit={hit} />}
         </motion.button>
       </div>
+      {hit && <SnowballFlight key={hit.id} hit={hit} />}
       <p className="mt-2.5 text-center text-xs text-muted">
         {noGym ? (
           <>
