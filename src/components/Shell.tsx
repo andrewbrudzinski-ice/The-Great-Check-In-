@@ -8,6 +8,7 @@ import { useApp } from "@/lib/store";
 import { useHolidaySeason } from "./Avatar";
 import { BottomNav } from "./BottomNav";
 import { HolidayLights } from "./HolidayLights";
+import { LockInReminder } from "./LockInReminder";
 import { AlertIcon } from "./Icons";
 import { OfflineBanner, useOnline } from "./Offline";
 
@@ -84,6 +85,7 @@ function Chrome({ children }: { children: ReactNode }) {
         </main>
       </div>
       <BottomNav />
+      <LockInReminder />
     </>
   );
 }
