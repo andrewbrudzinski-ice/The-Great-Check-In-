@@ -384,3 +384,30 @@ input, textarea, select {
   .holiday-lights .hl-on { transition: none !important; }
   .holiday-lights .hl-twinkle { animation: none !important; }
 }
+
+/* Great Check In Wrapped: the progress bar, the days popping in, the pin landing, and the years drifting past on the first slide. */
+.wrapped-bar {
+  transform-origin: left;
+  animation: wrapped-bar linear both;
+}
+@keyframes wrapped-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.wrapped-pop {
+  animation: wrapped-pop 0.34s var(--ease-out-soft) both;
+}
+@keyframes wrapped-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+.wrapped-pin { animation: intro-drop 0.6s var(--ease-out-soft) 0.6s both; transform-origin: 50% 90%; }
+.wrapped-slide-left { animation: wrapped-drift 16s linear both; }
+.wrapped-slide-right { animation: wrapped-drift 16s linear reverse both; }
+@keyframes wrapped-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-60cqw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-slide-left, .wrapped-slide-right { animation: none !important; }
+}
