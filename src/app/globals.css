@@ -384,3 +384,30 @@ input, textarea, select {
   .holiday-lights .hl-on { transition: none !important; }
   .holiday-lights .hl-twinkle { animation: none !important; }
 }
+
+/* 2026 Repped: the progress bar, the days popping in, the pin landing, and the years drifting past on the first slide. */
+.repped-bar {
+  transform-origin: left;
+  animation: repped-bar linear both;
+}
+@keyframes repped-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.repped-pop {
+  animation: repped-pop 0.34s var(--ease-out-soft) both;
+}
+@keyframes repped-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+.repped-pin { animation: intro-drop 0.6s var(--ease-out-soft) 0.6s both; transform-origin: 50% 90%; }
+.repped-slide-left { animation: repped-drift 16s linear both; }
+.repped-slide-right { animation: repped-drift 16s linear reverse both; }
+@keyframes repped-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-60cqw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .repped-slide-left, .repped-slide-right { animation: none !important; }
+}

@@ -1,8 +1,9 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import { Board } from "@/components/Board";
 import { ChallengesHome } from "@/components/Challenges";
@@ -14,12 +15,17 @@ import { Mark } from "@/components/Mark";
 import { RollingNumber } from "@/components/RollingNumber";
 import { WeekGrid } from "@/components/WeekGrid";
 import { WeekReveal } from "@/components/WeekReveal";
+import { ReppedCard } from "@/components/ReppedCard";
 import { SectionTitle } from "@/components/ui";
 import type { GameState, PlayerWeek } from "@/lib/game";
 import { useGame } from "@/lib/store";
 import { line, playerLine } from "@/lib/trash";
 import type { CheckIn } from "@/lib/types";
 import { DAY_SHORT, dayIndex, formatDuration, formatTime, isoWeekNumber, localDate, weekRangeLabel } from "@/lib/week";
+import { firstPossibleDay, REPPED, reppedIsOn } from "@/lib/repped";
+
+// Only downloaded in the week it's on.
+const Repped = dynamic(() => import("@/components/Repped"), { ssr: false });
 
 const SEEN_KEY = "tgci-reveal-seen";
 
@@ -33,16 +39,20 @@ export default function Home() {
   // End-of-week reveal: shown once per finished week per device, and only from fresh
   // data (never from the phone's saved copy, which may miss Sunday-night check-ins).
   const [revealOpen, setRevealOpen] = useState(false);
+  // The year in review: first week of January, for anyone who was here last year.
+  const reppedOn = !!me && reppedIsOn(game.today) && !!firstPossibleDay(me, REPPED.year, tz);
+  const [reppedOpen, setReppedOpen] = useState(false);
+  const closeRepped = useCallback(() => setReppedOpen(false), []);
   const last = game.lastFinishedWeek;
   useEffect(() => {
-    if (!last || !fresh) return;
+    if (!last || !fresh || reppedOpen) return; // Monday's results wait until Repped is closed
     try {
       // After the launch intro, so the two don't play on top of each other.
       if (localStorage.getItem(SEEN_KEY) !== last.weekStart) return afterIntro(() => setRevealOpen(true));
     } catch {
       /* storage blocked: skip the auto reveal */
     }
-  }, [last, fresh]);
+  }, [last, fresh, reppedOpen]);
   const closeReveal = () => {
     setRevealOpen(false);
     try {
@@ -98,6 +108,8 @@ export default function Home() {
           </div>
         </header>
         {s.appSubtitle && <p className="mt-1.5 truncate text-[12.5px] text-muted">{s.appSubtitle}</p>}
+
+        {reppedOn && <ReppedCard onOpen={() => setReppedOpen(true)} />}
 
         {game.owed.length > 0 && (
           <Link
@@ -252,6 +264,7 @@ export default function Home() {
         </div>
       </div>
 
+      {reppedOn && <Repped open={reppedOpen} onClose={closeRepped} data={data} game={game} me={me} />}
       <WeekReveal week={last} open={revealOpen} onClose={closeReveal} streaks={lastWeekStreaks} />
     </div>
   );
