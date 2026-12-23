@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { computeGame } from "./game.ts";
 import type { AppData, Challenge, ChallengeLog, CheckIn, Player, Program, ProgramDay } from "./types.ts";
 import { addDays, midnightIn } from "./week.ts";
-import { clockLabel, computeWrapped, firstPossibleDay, longestRun, WRAPPED, wrappedIsOn } from "./wrapped.ts";
+import { clockLabel, computeRepped, firstPossibleDay, longestRun, REPPED, reppedIsOn } from "./repped.ts";
 
 const tz = "America/New_York";
 const player = (id: string, createdAt: string, over: Partial<Player> = {}): Player => ({
@@ -21,15 +21,15 @@ const base = (players: Player[], checkIns: CheckIn[], over: Partial<AppData> = {
   ...over,
 });
 const NOW = new Date("2027-01-03T15:00:00Z");
-const wrap = (d: AppData, id: string, now = NOW) => computeWrapped(d, computeGame(d, now).history, id);
+const wrap = (d: AppData, id: string, now = NOW) => computeRepped(d, computeGame(d, now).history, id);
 
 test("on Home January 1 to 7, 2027, and no other day", () => {
-  assert.equal(wrappedIsOn("2026-12-31"), false);
-  assert.equal(wrappedIsOn("2027-01-01"), true);
-  assert.equal(wrappedIsOn("2027-01-07"), true);
-  assert.equal(wrappedIsOn("2027-01-08"), false);
-  assert.equal(wrappedIsOn("2028-01-03"), false);
-  assert.equal(WRAPPED.year, 2026);
+  assert.equal(reppedIsOn("2026-12-31"), false);
+  assert.equal(reppedIsOn("2027-01-01"), true);
+  assert.equal(reppedIsOn("2027-01-07"), true);
+  assert.equal(reppedIsOn("2027-01-08"), false);
+  assert.equal(reppedIsOn("2028-01-03"), false);
+  assert.equal(REPPED.year, 2026);
 });
 
 test("possible days run from the day the account was made through December 31", () => {
@@ -42,7 +42,7 @@ test("possible days run from the day the account was made through December 31", 
   assert.equal(w.me.pct, 18);
 });
 
-test("someone here since before the year gets all 365 days; someone who joined after it gets no Wrapped", () => {
+test("someone here since before the year gets all 365 days; someone who joined after it gets no Repped", () => {
   const old = player("Old", at("2025-06-01", 9));
   const late = player("Late", at("2027-01-02", 9));
   const d = base([old, late], [ci("Old", "2025-12-31"), ci("Old", "2026-03-01"), ci("Late", "2027-01-02")]);

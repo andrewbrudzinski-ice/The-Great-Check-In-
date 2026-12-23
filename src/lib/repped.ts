@@ -1,4 +1,4 @@
-// The Great Check In Wrapped: one person's year, then the group's, worked out
+// 2026 Repped, the year in review: one person's year, then the group's, worked out
 // from data the club already has. Pure and read-only: no React, no I/O.
 import { lifetimeStats } from "./challenges.ts";
 import type { WeekSummary } from "./game.ts";
@@ -7,18 +7,18 @@ import { firstToGoal } from "./season.ts";
 import type { AppData, Challenge, ChallengeLog, CheckIn, Player } from "./types.ts";
 import { addDays, dayIndex, localDate, weekStartOf } from "./week.ts";
 
-/** Which year gets wrapped, and the first and last day it's on Home (club time). */
-export const WRAPPED = { year: 2026, opens: "2027-01-01", closes: "2027-01-07" };
+/** Which year it looks back on, and the first and last day it's on Home (club time). */
+export const REPPED = { year: 2026, opens: "2027-01-01", closes: "2027-01-07" };
 
-/** Is it Wrapped week? `today` is the club's date, YYYY-MM-DD. */
-export function wrappedIsOn(today: string): boolean {
-  return today >= WRAPPED.opens && today <= WRAPPED.closes;
+/** Is it Repped week? `today` is the club's date, YYYY-MM-DD. */
+export function reppedIsOn(today: string): boolean {
+  return today >= REPPED.opens && today <= REPPED.closes;
 }
 
 /**
  * The first day of the year someone could have checked in: the day they made
  * their account, or January 1 if they were already here. Null if they joined
- * after the year was over (nothing to wrap).
+ * after the year was over (nothing to show).
  */
 export function firstPossibleDay(player: Player, year: number, tz: string): string | null {
   const joined = localDate(player.createdAt, tz);
@@ -98,7 +98,7 @@ export type GroupYear = {
   awards: Award[];
 };
 
-export type Wrapped = { year: number; me: PersonYear; group: GroupYear | null };
+export type Repped = { year: number; me: PersonYear; group: GroupYear | null };
 
 const DAY_MS = 86400000;
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / DAY_MS);
@@ -145,8 +145,8 @@ function challengeTotals(challenges: Challenge[], logs: ChallengeLog[]): Challen
     .sort((a, b) => b.total - a.total);
 }
 
-/** Everything for one Wrapped, or null if this person has no days in that year. */
-export function computeWrapped(data: AppData, history: WeekSummary[], playerId: string, year: number = WRAPPED.year): Wrapped | null {
+/** Everything for one Repped, or null if this person has no days in that year. */
+export function computeRepped(data: AppData, history: WeekSummary[], playerId: string, year: number = REPPED.year): Repped | null {
   const tz = data.settings.timezone;
   const jan1 = `${year}-01-01`;
   const dec31 = `${year}-12-31`;
@@ -164,7 +164,7 @@ export function computeWrapped(data: AppData, history: WeekSummary[], playerId: 
     .filter(({ c, day }) => day <= dec31 && day >= (start.get(c.userId) ?? "9999"))
     .sort((a, b) => Date.parse(a.c.checkedInAt) - Date.parse(b.c.checkedInAt));
 
-  // Weeks that finished inside the year, so nothing changes while Wrapped is up.
+  // Weeks that finished inside the year, so nothing changes while Repped is up.
   const weeks = history.filter((w) => inYear(w.weekEnd)).sort((a, b) => a.weekStart.localeCompare(b.weekStart));
   const firsts = firstToGoal(weeks, data.checkIns, tz).wins;
   const logs = data.challengeLogs.filter((l) => inYear(l.day));

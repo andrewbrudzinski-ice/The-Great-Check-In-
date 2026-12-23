@@ -6,7 +6,7 @@ import type { GameState } from "@/lib/game";
 import { joinNames } from "@/lib/trash";
 import type { AppData, Player } from "@/lib/types";
 import { DAY_LONG, formatTime, localDate, MONTHS_LONG, shortDate, weekRangeLabel } from "@/lib/week";
-import { clockLabel, computeWrapped, type Award, type ChallengeTotal, type GroupYear, type PersonYear, type Wrapped as WrappedData } from "@/lib/wrapped";
+import { clockLabel, computeRepped, type Award, type ChallengeTotal, type GroupYear, type PersonYear, type Repped as ReppedData } from "@/lib/repped";
 import { Avatar } from "./Avatar";
 import { Confetti } from "./Confetti";
 import { XIcon } from "./Icons";
@@ -43,27 +43,27 @@ const fit = (ems: number, wide: number, tall: number, room = 84) => `min(${Math.
 const TALL_ONLY = "[@container_(max-height:620px)]:hidden";
 
 /**
- * The Great Check In Wrapped: your year as a full-screen story, then the
+ * 2026 Repped: your year at the gym as a full-screen story, then the
  * group's. It moves on by itself; tap the right side for the next slide, the
  * left for the last one, hold to pause. With Reduce Motion nothing moves until
  * you tap.
  */
-export default function Wrapped({ open, onClose, data, game, me }: { open: boolean; onClose: () => void; data: AppData; game: GameState; me: Player }) {
-  return <AnimatePresence>{open && <Story key="wrapped" onClose={onClose} data={data} game={game} me={me} />}</AnimatePresence>;
+export default function Repped({ open, onClose, data, game, me }: { open: boolean; onClose: () => void; data: AppData; game: GameState; me: Player }) {
+  return <AnimatePresence>{open && <Story key="repped" onClose={onClose} data={data} game={game} me={me} />}</AnimatePresence>;
 }
 
 function Story({ onClose, data, game, me }: { onClose: () => void; data: AppData; game: GameState; me: Player }) {
   const reduce = !!useReducedMotion();
   // `game` is rebuilt every time the clock ticks; finished weeks only change with the data or the week.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const wrapped = useMemo(() => computeWrapped(data, game.history, me.id), [data, game.weekStart, me.id]);
+  const repped = useMemo(() => computeRepped(data, game.history, me.id), [data, game.weekStart, me.id]);
   const root = useRef<HTMLDivElement>(null);
   // `seq` goes up with every move, so each slide coming in lands on top of the one before.
   const [{ at, dir, seq }, setPos] = useState({ at: 0, dir: 1, seq: 0 });
   const [held, setHeld] = useState(false);
   const [paused, setPaused] = useState(false);
 
-  const slides = useMemo(() => (wrapped ? buildSlides(wrapped, data.settings.timezone, data.settings.appTitle) : []), [wrapped, data.settings.timezone, data.settings.appTitle]);
+  const slides = useMemo(() => (repped ? buildSlides(repped, data.settings.timezone) : []), [repped, data.settings.timezone]);
   const last = slides.length - 1;
   const go = useCallback((to: number) => setPos((p) => (to < 0 || to > last || to === p.at ? p : { at: to, dir: to > p.at ? 1 : -1, seq: p.seq + 1 })), [last]);
 
@@ -128,7 +128,7 @@ function Story({ onClose, data, game, me }: { onClose: () => void; data: AppData
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
-      aria-label={`${data.settings.appTitle} Wrapped`}
+      aria-label={`${repped!.year} Repped`}
       className="fixed inset-0 z-[65] flex touch-none items-center justify-center bg-[#050506] pt-[var(--safe-top)] pb-[max(var(--safe-bottom),8px)] outline-none select-none [-webkit-touch-callout:none]"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -176,7 +176,7 @@ function Story({ onClose, data, game, me }: { onClose: () => void; data: AppData
                 {i === at && timed && (
                   <span
                     key={seq}
-                    className="wrapped-bar absolute inset-0 bg-current"
+                    className="repped-bar absolute inset-0 bg-current"
                     style={{ animationDuration: `${slide.seconds}s`, animationPlayState: held || paused ? "paused" : "running" }}
                     onAnimationEnd={() => go(at + 1)}
                   />
@@ -212,7 +212,7 @@ function Story({ onClose, data, game, me }: { onClose: () => void; data: AppData
               Watch again
             </button>
             <button onClick={onClose} className="pressable h-[52px] flex-[1.4] rounded-2xl bg-volt font-display text-[15px] font-extrabold text-volt-ink">
-              Bring on {wrapped!.year + 1}
+              Bring on {repped!.year + 1}
             </button>
           </motion.div>
         )}
@@ -223,10 +223,10 @@ function Story({ onClose, data, game, me }: { onClose: () => void; data: AppData
 
 // ---- The slides -------------------------------------------------------------
 
-function buildSlides({ year, me, group }: WrappedData, tz: string, title: string): Slide[] {
+function buildSlides({ year, me, group }: ReppedData, tz: string): Slide[] {
   const went = me.days.length > 0;
   const out: (Slide | false)[] = [
-    { key: "intro", tone: "dark", seconds: 5, label: "Your year", body: <Intro me={me} year={year} title={title} /> },
+    { key: "intro", tone: "dark", seconds: 5, label: "Your year", body: <Intro me={me} year={year} /> },
     { key: "days", tone: "volt", seconds: 9, label: "Days you showed up", body: <Days me={me} year={year} /> },
     went && { key: "when", tone: "dark", seconds: 8, label: "When you go", body: <When me={me} tz={tz} /> },
     went && { key: "where", tone: "paper", seconds: 8, label: "Where you go", body: <Where me={me} /> },
@@ -280,13 +280,13 @@ function Face({ player, size, gap }: { player: Player; size: number; gap?: strin
   );
 }
 
-function Intro({ me, year, title }: { me: PersonYear; year: number; title: string }) {
+function Intro({ me, year }: { me: PersonYear; year: number }) {
   const joined = me.from > `${year}-01-01`;
   return (
     <>
       <div aria-hidden className="absolute inset-x-[-20cqw] top-[4cqh] flex -rotate-6 flex-col gap-[1cqh]">
         {[0, 1, 2, 3].map((row) => (
-          <div key={row} className={`wrapped-slide-${row % 2 ? "right" : "left"} font-big flex w-max gap-[4cqw] text-[min(38cqw,21cqh)] leading-[0.8]`}>
+          <div key={row} className={`repped-slide-${row % 2 ? "right" : "left"} font-big flex w-max gap-[4cqw] text-[min(38cqw,21cqh)] leading-[0.8]`}>
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <span key={i} className={row === 1 ? "text-volt" : row === 2 ? "text-ember" : "text-surface-3"}>
                 {year}
@@ -301,7 +301,7 @@ function Intro({ me, year, title }: { me: PersonYear; year: number; title: strin
           <Face player={me.player} size={64} gap={me.player.color} />
         </In>
         <In after={0.25} className="relative mt-5">
-          <p className="text-[15px] text-ink-2">{title} Wrapped</p>
+          <p className="font-display text-[20px] leading-none font-extrabold text-volt">{year} Repped</p>
           <h2 className="font-big mt-2 leading-[0.88] text-balance" style={{ fontSize: fit(wordWidth(`${me.player.name},`), 17, me.player.name.length > 14 ? 9 : 11) }}>
             {me.player.name}, this was your year.
           </h2>
@@ -366,7 +366,7 @@ function Days({ me, year }: { me: PersonYear; year: number }) {
           {all.map((d, i) => (
             <span key={d} className="relative aspect-square rounded-[22%] shadow-[inset_0_0_0_1.5px_rgb(11_15_2/0.28)]">
               {went.has(d) && (
-                <span className="wrapped-pop absolute inset-0 rounded-[22%] bg-volt-ink" style={{ animationDelay: reduce ? "0s" : `${0.7 + (i / all.length) * 1.2}s` }} />
+                <span className="repped-pop absolute inset-0 rounded-[22%] bg-volt-ink" style={{ animationDelay: reduce ? "0s" : `${0.7 + (i / all.length) * 1.2}s` }} />
               )}
             </span>
           ))}
@@ -491,7 +491,7 @@ function Where({ me }: { me: PersonYear }) {
       </In>
       {/* The club's pin, dropping onto the spot. Takes whatever room is left. */}
       <div aria-hidden className={`grid min-h-0 flex-1 place-items-center py-[2.5cqh] ${rest.length ? TALL_ONLY : ""}`}>
-        <svg viewBox="14 8 72 88" className="wrapped-pin h-full max-h-[30cqh] min-h-0">
+        <svg viewBox="14 8 72 88" className="repped-pin h-full max-h-[30cqh] min-h-0">
           <ellipse cx="50" cy="89" rx="15" ry="3.2" fill="#0f1114" opacity="0.14" />
           <path d="M50 13c-16.6 0-29 12.6-29 28.6C21 61 50 87 50 87s29-26 29-45.4C79 25.6 66.6 13 50 13z" fill="#0f1114" />
           <path d="m37.5 41.5 8.5 8.5 17-17.5" fill="none" stroke="#c8ff3d" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
@@ -782,7 +782,7 @@ function Summary({ me, group, year }: { me: PersonYear; group: GroupYear | null;
             <Face player={me.player} size={48} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-display text-[20px] leading-tight font-extrabold">{me.player.name}</p>
-              <p className="text-[13px] font-medium opacity-75">{year} Wrapped</p>
+              <p className="text-[13px] font-medium opacity-75">{year} Repped</p>
             </div>
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#15181c]">
               <Mark size={24} />
