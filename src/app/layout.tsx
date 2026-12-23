@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Geist_Mono, Inter } from "next/font/google";
 import { preconnect } from "react-dom";
-import { INTRO_ONCE, LaunchIntro } from "@/components/LaunchIntro";
+import { LaunchIntro } from "@/components/LaunchIntro";
 import { Snowfall } from "@/components/Snowfall";
 import { Shell } from "@/components/Shell";
 import { SUPABASE_URL } from "@/lib/config";
+import { INTRO_ONCE } from "@/lib/introOnce";
 import { AppProvider } from "@/lib/store";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
