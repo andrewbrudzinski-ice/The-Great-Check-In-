@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useAnimate, useReducedMotion } from "motion/re
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { cooldownRemaining } from "@/lib/game";
-import { approvedGyms } from "@/lib/gyms";
+import { approvedGyms, isPlaced } from "@/lib/gyms";
 import { formatDistance } from "@/lib/geo";
 import { useGame, type CheckInOutcome } from "@/lib/store";
 import { line } from "@/lib/trash";
@@ -300,9 +300,11 @@ function SuccessOverlay({
                   {success.checkIn.distanceM != null && <> · {formatDistance(success.checkIn.distanceM)} from the door</>}
                 </dd>
               </div>
-              <div className="tabular">
-                {success.checkIn.latitude.toFixed(5)}, {success.checkIn.longitude.toFixed(5)}
-              </div>
+              {isPlaced(success.checkIn) && (
+                <div className="tabular">
+                  {success.checkIn.latitude.toFixed(5)}, {success.checkIn.longitude.toFixed(5)}
+                </div>
+              )}
             </motion.dl>
 
             <motion.div className="mt-7 flex w-full flex-col gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.65 }}>

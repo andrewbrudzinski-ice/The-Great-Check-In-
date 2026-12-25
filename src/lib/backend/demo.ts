@@ -494,12 +494,13 @@ export function createDemoBackend(): Backend {
       p.weeklyRequirement = requirement;
       write(db);
     },
-    async adminCheckIn({ userId, gymId, at, note }) {
+    async adminCheckIn({ userId, gym, at, note }) {
       const session = currentSession();
       const db = read();
       if (!session || !who(db)?.isOwner) throw new Error("Only the club owner can add or remove check-ins for someone.");
-      const g = db.gyms.find((x) => x.id === gymId && x.status === "approved" && !x.archived);
-      if (!g) throw new Error("Pick an approved gym.");
+      const g = "id" in gym ? db.gyms.find((x) => x.id === gym.id && x.status === "approved" && !x.archived) : null;
+      if ("id" in gym && !g) throw new Error("Pick an approved gym.");
+      const spot = g ?? ("name" in gym ? gym.location : null);
       const t = new Date(at).getTime();
       if (t > Date.now() + 5 * 60000) throw new Error("That time is in the future.");
       if (t < Date.now() - 14 * 86400000) throw new Error("You can only go back 14 days.");
@@ -509,13 +510,13 @@ export function createDemoBackend(): Backend {
       db.checkIns.push({
         id: crypto.randomUUID?.() ?? String(Date.now()),
         userId,
-        latitude: g.latitude,
-        longitude: g.longitude,
+        latitude: spot?.latitude ?? null,
+        longitude: spot?.longitude ?? null,
         accuracy: null,
         distanceM: null,
-        radiusM: g.radiusM,
-        gymId: g.id,
-        gymName: g.name,
+        radiusM: g?.radiusM ?? null,
+        gymId: g?.id ?? null,
+        gymName: "name" in gym ? gym.name.trim() : g!.name,
         manual: true,
         addedBy: session.userId,
         note: note.trim() || null,

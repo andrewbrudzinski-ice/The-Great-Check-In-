@@ -1,9 +1,13 @@
 // Gym matching — mirrors public.check_in() so the demo behaves like production.
 import { distanceM } from "./geo.ts";
-import type { Gym } from "./types.ts";
+import type { CheckIn, Gym } from "./types.ts";
 
 export const activeGyms = (gyms: Gym[]) => gyms.filter((g) => !g.archived);
 export const approvedGyms = (gyms: Gym[]) => gyms.filter((g) => !g.archived && g.status === "approved");
+
+/** A check-in with a place on the map (all but some manual ones at other gyms). */
+export type PlacedCheckIn = CheckIn & { latitude: number; longitude: number };
+export const isPlaced = (c: CheckIn): c is PlacedCheckIn => c.latitude != null && c.longitude != null;
 
 export type GymMatch =
   | { kind: "inside"; gym: Gym; distance: number }

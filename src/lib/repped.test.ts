@@ -169,3 +169,12 @@ test("early bird and night owl need five real check-ins each", () => {
   assert.deepEqual(get("early"), ["A", "6:00 AM"]);
   assert.deepEqual(get("late"), ["B", "8:00 PM"]);
 });
+
+test("a manual check-in at another gym, with no location, counts like any other", () => {
+  const p = player("A", at("2026-12-01", 9));
+  const away = { gymId: null, gymName: "Beach Gym", latitude: null, longitude: null, accuracy: null, distanceM: null, radiusM: null, manual: true, addedBy: "A" };
+  const w = wrap(base([p], [ci("A", "2026-12-02"), ci("A", "2026-12-24", 12, away), ci("A", "2026-12-25", 12, away)]), "A")!;
+  assert.equal(w.me.checkIns, 3);
+  assert.deepEqual(w.me.days, ["2026-12-02", "2026-12-24", "2026-12-25"]);
+  assert.match(JSON.stringify(w.me), /Beach Gym/);
+});
