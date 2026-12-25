@@ -26,7 +26,7 @@ export function afterIntro(cb: () => void): () => void {
  *
  * It's in the page's HTML and animated with CSS (globals.css, "Launch intro"),
  * so it plays from the very first frame, before any JavaScript has run. It
- * plays once per app start / browser tab (see INTRO_ONCE in layout.tsx) and
+ * plays once per app start / browser tab (see INTRO_ONCE in lib/introOnce.ts) and
  * never with Reduce Motion.
  */
 export function LaunchIntro() {
@@ -58,10 +58,3 @@ export function LaunchIntro() {
     </div>
   );
 }
-
-/**
- * Runs in <head> before the first paint: after the intro has played once in
- * this tab, mark the page so it doesn't play again on a reload. A fresh app
- * start (or a new tab) gets it again.
- */
-export const INTRO_ONCE = `try{if(sessionStorage.getItem("tgci-intro"))document.documentElement.classList.add("no-intro");else sessionStorage.setItem("tgci-intro","1")}catch(e){}`;
