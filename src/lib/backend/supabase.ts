@@ -86,6 +86,7 @@ const ADMIN_CHECK_IN_ERRORS: Record<string, string> = {
   forbidden: "Only the club owner can add or remove check-ins for someone.",
   no_player: "That player doesn't exist.",
   no_gym: "Pick an approved gym.",
+  bad_gym: "Check the gym's name (up to 60 letters) and location.",
   future: "That time is in the future.",
   too_old: "You can only go back 14 days.",
   duplicate: "They already have a check-in within the cooldown window of that time.",
@@ -512,9 +513,17 @@ export function createSupabaseBackend(): Backend {
       if (!r?.ok) throw new Error(r?.code === "forbidden" ? "Only the club owner can change someone's goal." : "Pick a goal between 1 and 14.");
     },
 
-    async adminCheckIn({ userId, gymId, at, note }) {
-      const { data, error } = await sb.rpc("admin_check_in", { p_user: userId, p_gym: gymId, p_at: at, p_note: note });
-      if (error) throw new Error(error.message);
+    async adminCheckIn({ userId, gym, at, note }) {
+      const where =
+        "id" in gym
+          ? { p_gym: gym.id }
+          : { p_gym: null, p_gym_name: gym.name, p_latitude: gym.location?.latitude ?? null, p_longitude: gym.location?.longitude ?? null };
+      const { data, error } = await sb.rpc("admin_check_in", { p_user: userId, p_at: at, p_note: note, ...where });
+      if (error) {
+        if (/could not find the function/i.test(error.message))
+          throw new Error("Other gyms aren't switched on yet. The club owner needs to run the 012 SQL in Supabase.");
+        throw new Error(error.message);
+      }
       const r = data as Row;
       if (!r?.ok) throw new Error(ADMIN_CHECK_IN_ERRORS[r?.code] ?? "Couldn't add the check-in.");
     },

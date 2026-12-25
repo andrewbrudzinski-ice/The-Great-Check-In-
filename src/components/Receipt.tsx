@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { formatDistance } from "@/lib/geo";
+import { isPlaced } from "@/lib/gyms";
 import type { CheckIn, Player, Settings } from "@/lib/types";
 import { formatExact } from "@/lib/week";
 import { Avatar } from "./Avatar";
@@ -26,10 +27,10 @@ export function Receipt({
   onClose?: () => void;
 }) {
   const manual = checkIn.manual;
+  // Added by hand at a gym that isn't one of the club's.
+  const elsewhere = manual && !checkIn.gymId;
   const radius = checkIn.radiusM ?? settings.checkInRadius;
   const d = checkIn.distanceM;
-  const coords = `${checkIn.latitude.toFixed(6)}, ${checkIn.longitude.toFixed(6)}`;
-  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${checkIn.latitude},${checkIn.longitude}`;
   // How much of the allowed zone they used — 0% is dead center.
   const pct = d != null ? Math.min(100, (d / radius) * 100) : null;
 
@@ -66,7 +67,8 @@ export function Receipt({
 
       {manual && (
         <p className="mt-4 text-sm text-ink-2">
-          Checked in at <b className="text-ink">{checkIn.gymName}</b> by the club owner because {player.name} forgot to tap the button.
+          Checked in at <b className="text-ink">{checkIn.gymName}</b> by the club owner
+          {elsewhere ? <>. It isn&apos;t one of the club&apos;s gyms.</> : <> because {player.name} forgot to tap the button.</>}
           {checkIn.note && <span className="mt-1 block text-muted">“{checkIn.note}”</span>}
         </p>
       )}
@@ -95,10 +97,12 @@ export function Receipt({
         <Row icon={<ClockIcon size={15} />} label={manual ? "Counted for" : "Server time"}>
           {formatExact(checkIn.checkedInAt, settings.timezone)}
         </Row>
-        {!manual && (
-          <Row icon={<PinIcon size={15} />} label="Phone location">
-            <span className="tabular">{coords}</span>{" "}
-            <a href={mapsUrl} target="_blank" rel="noopener noreferrer" className="text-xs whitespace-nowrap text-ink-2 underline underline-offset-2 hover:text-ink">
+        {(!manual || elsewhere) && isPlaced(checkIn) && (
+          <Row icon={<PinIcon size={15} />} label={manual ? "Location" : "Phone location"}>
+            <span className="tabular">
+              {checkIn.latitude.toFixed(6)}, {checkIn.longitude.toFixed(6)}
+            </span>{" "}
+            <a href={`https://www.google.com/maps/search/?api=1&query=${checkIn.latitude},${checkIn.longitude}`} target="_blank" rel="noopener noreferrer" className="text-xs whitespace-nowrap text-ink-2 underline underline-offset-2 hover:text-ink">
               Open in Maps ↗
             </a>
           </Row>

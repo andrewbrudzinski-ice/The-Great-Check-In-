@@ -6,6 +6,7 @@ import { Circle, CircleMarker, MapContainer, Marker, Polyline, Popup, TileLayer,
 import { MAP_TILE_ATTRIBUTION, MAP_TILE_IS_DEFAULT, MAP_TILE_MAX_NATIVE_ZOOM, MAP_TILE_URL } from "@/lib/config";
 import type { CheckIn, Gym, Player } from "@/lib/types";
 import { formatDistance } from "@/lib/geo";
+import { isPlaced } from "@/lib/gyms";
 import { formatDateTime } from "@/lib/week";
 import { isPhoto } from "@/lib/photo";
 import { isHolidaySeason } from "@/lib/holiday";
@@ -53,7 +54,7 @@ function FitBounds({ points, focus }: { points: [number, number][]; focus: [numb
 }
 
 export default function CheckInMap({
-  checkIns,
+  checkIns: all,
   players,
   gyms,
   timezone,
@@ -72,6 +73,8 @@ export default function CheckInMap({
   focusGymId?: string | null;
   className?: string;
 }) {
+  // A manual check-in at another gym may have no location: no pin for those.
+  const checkIns = useMemo(() => all.filter(isPlaced), [all]);
   const shownGyms = useMemo(() => gyms.filter((g) => !g.archived), [gyms]);
   // Frame the check-ins plus the gyms they happened at (or every gym when there are none).
   const points = useMemo(() => {

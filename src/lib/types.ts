@@ -18,13 +18,14 @@ export type Player = {
 export type CheckIn = {
   id: string;
   userId: string;
-  latitude: number;
-  longitude: number;
+  /** Null only for a manual check-in at another gym, when no location was added. */
+  latitude: number | null;
+  longitude: number | null;
   accuracy: number | null;
   distanceM: number | null;
   /** Check-in radius in force when this was verified. */
   radiusM: number | null;
-  /** The gym the server matched this check-in to. */
+  /** The gym the server matched this check-in to. Null for a manual one at a gym that isn't the club's. */
   gymId: string | null;
   gymName: string;
   /** Added by the admin for someone who forgot — no GPS behind it. */
@@ -33,6 +34,14 @@ export type CheckIn = {
   note: string | null;
   /** Server timestamp, ISO 8601. */
   checkedInAt: string;
+};
+
+/** A check-in the owner adds by hand: at one of the club's gyms, or any other one by name. */
+export type ManualCheckIn = {
+  userId: string;
+  gym: { id: string } | { name: string; location: { latitude: number; longitude: number } | null };
+  at: string;
+  note: string;
 };
 
 export type Settings = {

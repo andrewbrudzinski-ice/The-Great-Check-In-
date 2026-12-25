@@ -125,6 +125,14 @@ alter table public.check_ins add column if not exists gym_id uuid references pub
 alter table public.check_ins add column if not exists manual boolean not null default false;
 alter table public.check_ins add column if not exists added_by uuid references public.users (id) on delete set null;
 alter table public.check_ins add column if not exists note text check (char_length(note) <= 140);
+-- A manual check-in can be at a gym that isn't one of the club's: gym_id is null,
+-- gym_name is what the owner typed, and the location is optional. A check-in
+-- made with the button always has one.
+alter table public.check_ins alter column latitude drop not null;
+alter table public.check_ins alter column longitude drop not null;
+alter table public.check_ins drop constraint if exists check_ins_location;
+alter table public.check_ins add constraint check_ins_location
+  check ((latitude is null) = (longitude is null) and (latitude is not null or manual));
 create index if not exists check_ins_user_time on public.check_ins (user_id, checked_in_at desc);
 create index if not exists check_ins_time on public.check_ins (checked_in_at desc);
 
@@ -616,8 +624,15 @@ begin
 end $$;
 revoke all on function app_private.refreeze_week(date) from public, anon, authenticated;
 
+-- p_gym: an approved club gym. Or leave it null and say which gym it was with
+-- p_gym_name (and where, if known): that counts for this check-in only and
+-- doesn't add a gym to the club.
+drop function if exists public.admin_check_in(uuid, uuid, timestamptz, text);
 create or replace function public.admin_check_in(p_user uuid, p_gym uuid,
-                                                 p_at timestamptz default null, p_note text default null)
+                                                 p_at timestamptz default null, p_note text default null,
+                                                 p_gym_name text default null,
+                                                 p_latitude double precision default null,
+                                                 p_longitude double precision default null)
 returns json language plpgsql security definer set search_path = public as $$
 declare
   uid   uuid := auth.uid();
@@ -633,9 +648,20 @@ begin
   if not exists (select 1 from public.users where id = p_user) then
     return json_build_object('ok', false, 'code', 'no_player');
   end if;
-  select * into g from public.gyms where id = p_gym and status = 'approved' and not archived;
-  if g.id is null then
-    return json_build_object('ok', false, 'code', 'no_gym');
+  if p_gym is null and trim(p_gym_name) <> '' then
+    if char_length(trim(p_gym_name)) > 60
+       or (p_latitude is null) <> (p_longitude is null)
+       or p_latitude not between -90 and 90 or p_longitude not between -180 and 180 then
+      return json_build_object('ok', false, 'code', 'bad_gym');
+    end if;
+    g.name := trim(p_gym_name);
+    g.latitude := p_latitude;
+    g.longitude := p_longitude;
+  else
+    select * into g from public.gyms where id = p_gym and status = 'approved' and not archived;
+    if g.id is null then
+      return json_build_object('ok', false, 'code', 'no_gym');
+    end if;
   end if;
   if at_ts > now() + interval '5 minutes' then
     return json_build_object('ok', false, 'code', 'future');
@@ -687,9 +713,9 @@ begin
   return json_build_object('ok', true);
 end $$;
 
-revoke all on function public.admin_check_in(uuid, uuid, timestamptz, text) from public, anon;
+revoke all on function public.admin_check_in(uuid, uuid, timestamptz, text, text, double precision, double precision) from public, anon;
 revoke all on function public.admin_remove_check_in(uuid) from public, anon;
-grant execute on function public.admin_check_in(uuid, uuid, timestamptz, text) to authenticated;
+grant execute on function public.admin_check_in(uuid, uuid, timestamptz, text, text, double precision, double precision) to authenticated;
 grant execute on function public.admin_remove_check_in(uuid) to authenticated;
 
 -- ----------------------------------------------------------------------------

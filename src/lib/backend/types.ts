@@ -1,4 +1,4 @@
-import type { AppData, CheckInResult, Gym, Player, Settings } from "../types";
+import type { AppData, CheckInResult, Gym, ManualCheckIn, Player, Settings } from "../types";
 
 export type Session = { userId: string; email?: string };
 
@@ -34,8 +34,8 @@ export interface Backend {
   setPlayerAdmin(id: string, admin: boolean): Promise<void>;
   /** Admin: set one player's weekly goal (null = club default). */
   setPlayerRequirement(id: string, requirement: number | null): Promise<void>;
-  /** Admin: check a player in who forgot (optionally backdated, max 14 days). */
-  adminCheckIn(input: { userId: string; gymId: string; at: string; note: string }): Promise<void>;
+  /** Owner: check a player in by hand (optionally backdated, max 14 days). */
+  adminCheckIn(input: ManualCheckIn): Promise<void>;
   /** Admin: remove a manual check-in added by mistake. */
   adminRemoveCheckIn(id: string): Promise<void>;
   /** Log a set for yourself today (e.g. 25 pushups). */

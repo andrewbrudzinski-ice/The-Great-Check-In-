@@ -7,7 +7,7 @@ import { isPhoto } from "./photo";
 import type { ChallengeInput, GymInput, ProgramInput } from "./backend/types";
 import { computeGame, type GameState } from "./game";
 import { getCurrentFix, LocationError } from "./geo";
-import type { AppData, CheckInResult, Player, Settings } from "./types";
+import type { AppData, CheckInResult, ManualCheckIn, Player, Settings } from "./types";
 
 export type CheckInOutcome =
   | { kind: "result"; result: CheckInResult; fix: { latitude: number; longitude: number; accuracy: number } }
@@ -40,7 +40,7 @@ type Ctx = {
   setPlayerRequirement: (id: string, requirement: number | null) => Promise<void>;
   setPlayerPaused: (id: string, paused: boolean) => Promise<void>;
   setPlayerAdmin: (id: string, admin: boolean) => Promise<void>;
-  adminCheckIn: (input: { userId: string; gymId: string; at: string; note: string }) => Promise<void>;
+  adminCheckIn: (input: ManualCheckIn) => Promise<void>;
   adminRemoveCheckIn: (id: string) => Promise<void>;
   logChallenge: (challengeId: string, amount: number) => Promise<void>;
   deleteChallengeLog: (id: string) => Promise<void>;
@@ -253,7 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setPlayerRequirement: write((id: string, r: number | null) => backend.setPlayerRequirement(id, r)),
       setPlayerPaused: write((id: string, p: boolean) => backend.setPlayerPaused(id, p)),
       setPlayerAdmin: write((id: string, a: boolean) => backend.setPlayerAdmin(id, a)),
-      adminCheckIn: write((i: { userId: string; gymId: string; at: string; note: string }) => backend.adminCheckIn(i)),
+      adminCheckIn: write((i: ManualCheckIn) => backend.adminCheckIn(i)),
       adminRemoveCheckIn: write((id: string) => backend.adminRemoveCheckIn(id)),
       logChallenge: write((id: string, amount: number) => backend.logChallenge(id, amount)),
       deleteChallengeLog: write((id: string) => backend.deleteChallengeLog(id)),
